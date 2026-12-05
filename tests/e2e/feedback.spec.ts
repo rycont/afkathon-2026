@@ -217,6 +217,9 @@ test('clicking 피드백 받기 on a blank or already-reviewed note explains why
 	const button = section.getByRole('button', { name: '피드백 받기' });
 	const status = section.locator('[data-feedback-status]');
 
+	// #78 A completely empty note reaches the same message (no native required tooltip).
+	await button.click();
+	await expect(status).toHaveText('필기를 먼저 적어 주세요.');
 	await page.getByPlaceholder(placeholder).fill('   ');
 	await button.click();
 	await expect(status).toHaveText('필기를 먼저 적어 주세요.');
@@ -335,4 +338,36 @@ test('evidence links are 32px chips at 390px with a 근거 name for screen reade
 		await links.first().scrollIntoViewIfNeeded();
 		await section.screenshot({ path: 'docs/screenshots/evidence-chips-mobile.png' });
 	}
+});
+
+// #78 A new recording clears the transcript, so three chunks of it trigger a review again.
+test('a new recording resets the chunk count for automatic re-review', async ({ page }) => {
+	await page.clock.install();
+	const bodies: { transcript: { index: number }[] }[] = [];
+	await page.route(`**${path}`, async (route) => {
+		bodies.push(route.request().postDataJSON());
+		await route.fulfill({ json: { data: { items: [] }, source: 'gemini' } });
+	});
+	await page.goto('/lecture/1');
+	const section = page.locator('[data-component="NoteFeedback"]');
+	const setChunks = (indexes: number[], started: boolean) => section.evaluate((element, [list, restart]) => {
+		document.querySelector('[data-test-transcript]')?.remove();
+		element.insertAdjacentHTML('beforebegin', `<ol data-test-transcript>${(list as number[]).map((i) =>
+			`<li id="chunk-${i}" data-chunk-slide="2"><span data-range>0${i}:00–0${i}:30</span><p data-chunk-text>${i}번째 구간이에요.</p></li>`).join('')}</ol>`);
+		if (restart) document.dispatchEvent(new CustomEvent('lecture:recording-start'));
+		for (let n = 0; n < (list as number[]).length; n++) document.dispatchEvent(new CustomEvent('lecture:chunk'));
+	}, [indexes, started] as const);
+
+	// First recording: five chunks, then a review covers them.
+	await setChunks([0, 1, 2, 3, 4], false);
+	await page.getByPlaceholder(placeholder).fill('프로세스는 실행 중인 프로그램이다.');
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+	await expect.poll(() => bodies.length).toBe(1);
+
+	// Second recording: only three chunks so far — fewer than before, but three new ones.
+	await page.clock.runFor(91_000);
+	await setChunks([0, 1, 2], true);
+	await page.clock.runFor(1000);
+	await expect.poll(() => bodies.length).toBe(2);
+	expect(bodies[1].transcript.map(({ index }) => index)).toEqual([0, 1, 2]);
 });

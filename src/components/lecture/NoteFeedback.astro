@@ -33,7 +33,6 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 					placeholder="수업을 들으며 필기를 적어 보세요"
 					maxlength={FEEDBACK_NOTE_MAX}
 					rows={5}
-					required
 					aria-describedby="lecture-note-hint"
 				></textarea>
 				<p id="lecture-note-hint" class="text-xs text-muted-foreground">Ctrl+Enter(Mac은 ⌘+Enter)로도 피드백을 받을 수 있어요.</p>
@@ -97,7 +96,8 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 
 <script>
 	import {
-		AUTO_FEEDBACK_CHUNKS, CHUNK_TRANSCRIBED_EVENT, nextAutomaticFeedbackAt, nextProgressFeedbackAt,
+		AUTO_FEEDBACK_CHUNKS, CHUNK_TRANSCRIBED_EVENT, RECORDING_STARTED_EVENT, nextAutomaticFeedbackAt,
+		nextProgressFeedbackAt,
 	} from '../../lib/feedback-timing';
 	import type { FeedbackResponse, FeedbackTranscriptChunk } from '../../lib/feedback';
 
@@ -467,6 +467,12 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			void requestFeedback(true);
 		});
 		// Live lectures: review again once enough new transcript arrived, even if the note is unchanged.
+		// A new recording clears the transcript: count new chunks from zero again (#78).
+		document.addEventListener(RECORDING_STARTED_EVENT, () => {
+			reviewedChunks = 0;
+			progressAt = undefined;
+			scheduleAutomaticFeedback();
+		});
 		document.addEventListener(CHUNK_TRANSCRIBED_EVENT, () => {
 			if (progressAt !== undefined || newChunks() < AUTO_FEEDBACK_CHUNKS) return;
 			progressAt = performance.now();

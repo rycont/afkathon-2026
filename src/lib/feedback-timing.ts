@@ -4,6 +4,8 @@ export const AUTO_FEEDBACK_INTERVAL_MS = 90_000;
 export const AUTO_FEEDBACK_CHUNKS = 3;
 /** Fired on `document` by LectureListen when a live chunk has been transcribed. */
 export const CHUNK_TRANSCRIBED_EVENT = 'lecture:chunk';
+/** Fired on `document` by LectureListen when a new recording starts and the transcript is cleared. */
+export const RECORDING_STARTED_EVENT = 'lecture:recording-start';
 
 /** Give a changed note time to accumulate and space automatic calls from any request. */
 export function nextAutomaticFeedbackAt(changedAt: number, lastRequestedAt: number): number {
