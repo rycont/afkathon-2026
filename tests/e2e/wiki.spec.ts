@@ -27,3 +27,43 @@ test('course wiki: list, detail, edit persists across reload', async ({ page }) 
 	await expect(page.getByTestId('wiki-edited-at')).toContainText('마지막 수정');
 	expect(errors).toEqual([]);
 });
+
+// #36 다른 탭의 저장(또는 수업 종료 병합)을 덮어쓰지 않고, 목록 설명이 고친 본문을 따른다.
+test('a stale wiki edit is refused with the draft kept, and the list shows the edited description', async ({ browser }) => {
+	const context = await browser.newContext();
+	const errors: string[] = [];
+	context.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	const url = '/courses/os/wiki/concepts/process-state?edit=1';
+	const textareaOf = (page: import('@playwright/test').Page) =>
+		page.getByPlaceholder('개념 설명을 고쳐 쓰세요', { exact: false });
+
+	const first = await context.newPage();
+	const second = await context.newPage();
+	await first.goto(url);
+	await second.goto(url);
+
+	const winner = `다른 탭에서 먼저 저장한 설명 ${Date.now()}`;
+	await textareaOf(second).fill(winner);
+	await second.getByTestId('wiki-save-button').click();
+	await expect(second.getByTestId('wiki-saved')).toBeVisible();
+
+	const stale = `오래된 화면에서 고친 설명 ${Date.now()}`;
+	await textareaOf(first).fill(stale);
+	await first.getByTestId('wiki-save-button').click();
+	await expect(first.getByTestId('wiki-edit-error')).toContainText('수정하는 동안 이 항목이 바뀌었습니다');
+	await expect(first.getByTestId('wiki-stale-draft')).toContainText(stale);
+	await expect(textareaOf(first)).toHaveValue(winner);
+
+	// Saving again from the refreshed form succeeds and drives the list description.
+	await textareaOf(first).fill(`${stale}\n\n# 보충\n\n- 준비 상태에서 CPU를 기다린다`);
+	await first.getByTestId('wiki-save-button').click();
+	await expect(first.getByTestId('wiki-saved')).toBeVisible();
+	await first.goto('/courses/os/wiki');
+	const card = first.getByTestId('wiki-item').filter({
+		has: first.getByRole('link', { name: '프로세스 상태', exact: true }),
+	}).first();
+	await expect(card).toContainText(stale);
+
+	expect(errors).toEqual([]);
+	await context.close();
+});

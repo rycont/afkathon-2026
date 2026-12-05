@@ -1,6 +1,8 @@
 // #19 과목 위키: OKF 항목 로딩(D1 + 예시 번들 폴백), 최소 frontmatter 파서, 마크다운 렌더러.
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { concepts, courses, db } from '../db';
+import { removedBlockKeys } from './okf';
+import { summarizeBody } from './wiki-markdown';
 
 /** Course slug used by the sample data path. */
 export const SAMPLE_COURSE_SLUG = 'os';
@@ -157,8 +159,12 @@ export async function loadWiki(id: string): Promise<{ courseTitle: string; entri
 	return { courseTitle: course?.title ?? SAMPLE_COURSE_TITLE, entries };
 }
 
-/** Save an edited body; creates the sample course row on first save. Returns the saved time. */
-export async function saveEntry(id: string, entry: WikiEntry, body: string): Promise<number> {
+/**
+ * Save an edited body over the version the editor was opened on; creates the sample course row on
+ * first save. Returns the saved time, or null when the entry changed since `entry` was loaded
+ * (another edit or a finish merge), so the caller can ask the user to review the newer version.
+ */
+export async function saveEntry(id: string, entry: WikiEntry, body: string): Promise<number | null> {
 	let course = await findCourse(id);
 	if (!course) {
 		await db
@@ -169,12 +175,28 @@ export async function saveEntry(id: string, entry: WikiEntry, body: string): Pro
 	}
 	if (!course) throw new Error('course not found');
 	const at = Date.now();
-	const frontmatter = { ...entry.frontmatter, edited: { by: 'user', at: new Date(at).toISOString() } };
-	await db
-		.insert(concepts)
-		.values({ path: entry.path, courseId: course.id, title: entry.title, frontmatter, body, updatedAt: at })
-		.onConflictDoUpdate({ target: concepts.path, set: { frontmatter, body, updatedAt: at } });
-	return at;
+	const previous = entry.frontmatter.dismissed;
+	const dismissed = [...new Set([
+		...(Array.isArray(previous) ? previous : []),
+		...removedBlockKeys(entry.body, body),
+	])];
+	const frontmatter: Frontmatter = {
+		...entry.frontmatter,
+		description: summarizeBody(body) ?? entry.frontmatter.description,
+		edited: { by: 'user', at: new Date(at).toISOString() },
+		...(dismissed.length ? { dismissed } : {}),
+	};
+	// Write only over the exact version the editor showed, like the finish merge does.
+	const written = entry.stored && entry.updatedAt !== null
+		? await db.update(concepts)
+			.set({ frontmatter, body, updatedAt: Math.max(at, entry.updatedAt + 1) })
+			.where(and(eq(concepts.path, entry.path), eq(concepts.updatedAt, entry.updatedAt)))
+			.returning({ updatedAt: concepts.updatedAt })
+		: await db.insert(concepts)
+			.values({ path: entry.path, courseId: course.id, title: entry.title, frontmatter, body, updatedAt: at })
+			.onConflictDoNothing({ target: concepts.path })
+			.returning({ updatedAt: concepts.updatedAt });
+	return written[0]?.updatedAt ?? null;
 }
 
 export function formatKst(value: number | string | undefined | null): string {

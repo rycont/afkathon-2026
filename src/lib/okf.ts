@@ -110,11 +110,30 @@ function markdownBlocks(body: string): string[] {
 	return blocks;
 }
 
+/** Short, stable FNV-1a key for a markdown block; stored instead of the block text itself. */
+function blockKey(block: string): string {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < block.length; i++) {
+		hash ^= block.charCodeAt(i);
+		hash = Math.imul(hash, 0x01000193);
+	}
+	return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Keys of the blocks a user edit removed or rewrote, so a later merge does not bring them back. */
+export function removedBlockKeys(before: string, after: string): string[] {
+	const kept = new Set(markdownBlocks(after));
+	return [...new Set(markdownBlocks(before).filter((block) => !kept.has(block)).map(blockKey))];
+}
+
 export function mergeOkf(existing: OkfDocument | undefined, incoming: OkfDocument): OkfDocument {
 	if (!existing) return incoming;
 
 	const oldBlocks = new Set(markdownBlocks(existing.body));
-	const additions = [...new Set(markdownBlocks(incoming.body))].filter((block) => !oldBlocks.has(block));
+	// `dismissed` holds keys of blocks the user deleted or rewrote in the wiki editor.
+	const dismissed = new Set(asList(existing.frontmatter.dismissed));
+	const additions = [...new Set(markdownBlocks(incoming.body))]
+		.filter((block) => !oldBlocks.has(block) && !dismissed.has(blockKey(block)));
 	const appended = additions.join('\n\n');
 
 	const frontmatter = { ...existing.frontmatter };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { isOkfDocumentPath, mergeOkf, mergeOkfChange, parseOkf, serializeOkf } from '../../src/lib/okf.ts';
+import { isOkfDocumentPath, mergeOkf, mergeOkfChange, parseOkf, removedBlockKeys, serializeOkf } from '../../src/lib/okf.ts';
 
 const contextSwitch = 'course/concepts/context-switch.md';
 
@@ -97,4 +97,30 @@ test('the fixed sample baselines turn each finish into new and refined wiki entr
 	// Week 2 merges into the after-week01 wiki: recurring concepts are refined, new ones created.
 	assert.equal(mergeOkfChange(snapshot(1, contextSwitch), snapshot(2, contextSwitch)).action, 'refined');
 	assert.equal(mergeOkfChange(undefined, snapshot(2, 'course/concepts/round-robin.md')).action, 'created');
+});
+
+test('a block the user deleted or rewrote in the editor is not merged back in (#36)', () => {
+	const pcb = 'course/concepts/pcb.md';
+	const original = snapshot(1, pcb);
+	// The user drops the "저장하는 정보" section and rewrites the definition.
+	const edited = original.body
+		.replace(/# 저장하는 정보[\s\S]*?(?=# 관련 개념)/, '')
+		.replace('운영체제는 프로세스마다 프로세스 제어 블록(PCB)을 하나씩 둔다.[^w1-t32]', 'PCB는 커널 메모리에 있다.');
+	const saved = {
+		...original,
+		frontmatter: { ...original.frontmatter, dismissed: removedBlockKeys(original.body, edited) },
+		body: edited,
+	};
+	assert.equal((saved.frontmatter.dismissed as string[]).length, 2);
+
+	// A finish that resends the original text (e.g. the cached fixture) keeps the edit as is.
+	const { merged, action } = mergeOkfChange(saved, { ...original, frontmatter: { ...original.frontmatter, weeks: [1] } });
+	assert.equal(action, 'unchanged');
+	assert.equal(merged.body, edited);
+	assert.doesNotMatch(merged.body, /저장하는 정보/);
+
+	// Genuinely new content is still appended.
+	const later = mergeOkf(saved, { ...original, body: '## 2주차에 다시 등장\n\n스케줄러가 PCB를 큐에 넣는다.' });
+	assert.match(later.body, /2주차에 다시 등장/);
+	assert.doesNotMatch(later.body, /저장하는 정보/);
 });

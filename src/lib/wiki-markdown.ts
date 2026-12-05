@@ -77,3 +77,24 @@ export function renderMarkdown(body: string, courseId: string): { html: string; 
 	closeList();
 	return { html: out.join('\n'), notes };
 }
+
+const DESCRIPTION_MAX = 160;
+
+/** Plain-text first paragraph of a body, used as the entry description after a user edit. */
+export function summarizeBody(body: string): string | undefined {
+	let fence = false;
+	for (const raw of body.replace(/\r\n/g, '\n').split('\n')) {
+		const line = raw.trim();
+		if (/^(`{3,}|~{3,})/.test(line)) fence = !fence;
+		if (fence || !line || /^(#|[-*]\s|\d+\.\s|\||>|\[\^|`{3,}|~{3,})/.test(line)) continue;
+		const text = line
+			.replace(/\[\^[^\]]+\]/g, '')
+			.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+			.replace(/\*\*([^*]+)\*\*/g, '$1')
+			.replace(/\s+/g, ' ')
+			.trim();
+		if (!text) continue;
+		return text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX - 1)}…` : text;
+	}
+	return undefined;
+}

@@ -13,14 +13,22 @@ let entry = wiki?.entries.find((e) => e.slug === slug);
 if (!wiki || !entry) return new Response(null, { status: 404 });
 
 let error = '';
+/** The user's text when their save was refused because the entry changed meanwhile. */
+let staleDraft = '';
 if (Astro.request.method === 'POST') {
 	const form = await Astro.request.formData();
 	const body = String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim();
+	// The version the editor was opened on: '' for an entry that was not in D1 yet.
+	const openedAt = String(form.get('updatedAt') ?? '');
 	if (!body) error = '내용을 비워 둘 수 없습니다. 고친 내용을 입력해 주세요.';
 	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
-	else {
-		await saveEntry(id, entry, body);
+	else if (openedAt === String(entry.updatedAt ?? '') && await saveEntry(id, entry, body) !== null) {
 		return Astro.redirect(`/courses/${id}/wiki/${slug}?saved=1`, 303);
+	} else {
+		error = '수정하는 동안 이 항목이 바뀌었습니다. 아래 최신 내용을 확인하고 다시 저장해 주세요.';
+		staleDraft = body;
+		// Show the version that won, not the one loaded before the conflicting write.
+		entry = (await loadWiki(id))?.entries.find((e) => e.slug === slug) ?? entry;
 	}
 }
 
@@ -79,7 +87,14 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 			<section class="flex flex-col gap-3">
 				<h2 class="font-semibold">내용 수정</h2>
 				<p class="text-sm text-muted-foreground">마크다운 그대로 고칠 수 있습니다. [^근거ID] 표시는 아래 근거 목록과 연결됩니다.</p>
-				{error && <p class="text-sm text-destructive" role="alert">{error}</p>}
+				{error && <p class="text-sm text-destructive" role="alert" data-testid="wiki-edit-error">{error}</p>}
+				{staleDraft && (
+					<div class="flex flex-col gap-1 text-sm" data-testid="wiki-stale-draft">
+						<p class="font-medium">저장하지 못한 내 수정 내용</p>
+						<pre class="max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs">{staleDraft}</pre>
+					</div>
+				)}
+				<input type="hidden" name="updatedAt" value={String(entry.updatedAt ?? '')} />
 				<textarea
 					name="body"
 					class="textarea min-h-80 font-mono text-sm"
