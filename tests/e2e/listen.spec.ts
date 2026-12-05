@@ -96,3 +96,24 @@ test('rejects files that only claim to be WAV', async ({ request, baseURL }) => 
 	}
 	expect((await upload(120)).status()).toBe(400);
 });
+
+test('keeps slide text readable on desktop and shows the key line as text at 390px', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto(lecture);
+	const width = await page.locator('#slide-2 img').evaluate((img: HTMLImageElement) => img.getBoundingClientRect().width);
+	// Slide SVG body text is 30px on a 1280px-wide canvas.
+	expect(width * 30 / 1280).toBeGreaterThanOrEqual(14);
+	if (process.env.LISTEN_SCREENSHOTS === '1') {
+		console.log(`slide body text: ${(width * 30 / 1280).toFixed(1)}px`);
+		await page.screenshot({ path: 'docs/screenshots/listen-slide-desktop.png' });
+	}
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.locator('#slide-2 [data-slide-key]')).toBeVisible();
+	await expect(page.locator('#slide-2 [data-slide-key]')).toContainText('코드 · 데이터 · 힙 · 스택');
+	if (process.env.LISTEN_SCREENSHOTS === '1') {
+		await page.screenshot({ path: 'docs/screenshots/listen-slide-mobile.png' });
+	}
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+	expect(errors).toEqual([]);
+});

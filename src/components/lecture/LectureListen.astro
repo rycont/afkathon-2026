@@ -1,5 +1,6 @@
 ---
 import { sampleLecture } from '../../lib/listen-sample';
+import { samplePreviews } from '../../lib/preprocess-sample';
 
 interface Props {
 	week: number;
@@ -10,6 +11,9 @@ const { week, sample } = Astro.props;
 const lecture = sampleLecture(week);
 if (!lecture) throw new Error('Unknown lecture week');
 const slidePath = `/sample/week${String(week).padStart(2, '0')}`;
+// Slide text is too small to read on phones: show each slide's key line as HTML text (#52).
+const keyLines = new Map(samplePreviews.find((entry) => entry.week === week)?.preview
+	.map((entry) => [entry.slide, entry.evidence[0]?.quote] as const) ?? []);
 const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 ---
 
@@ -29,7 +33,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 		)}
 	</header>
 
-	<div class="grid items-start gap-4 md:grid-cols-2">
+	<div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[2fr_1fr]">
 		<div class="card min-w-0">
 			<header>
 				<h2>강의 슬라이드</h2>
@@ -41,9 +45,12 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 						class="scroll-mt-4 overflow-hidden rounded-lg border border-blue-400/70 bg-card">
 						<img src={`${slidePath}/slide-${String(n).padStart(2, '0')}.svg`} alt={title}
 							width="1280" height="720" class="block h-auto w-full bg-white" />
-						<figcaption class="flex items-center gap-2 border-t px-3 py-2 text-sm font-medium">
-							<span class="badge" data-variant="secondary">{n} / {lecture.slides.length}</span>
-							{title}
+						<figcaption class="space-y-1 border-t px-3 py-2 text-sm">
+							<span class="flex items-center gap-2 font-medium">
+								<span class="badge" data-variant="secondary">{n} / {lecture.slides.length}</span>
+								{title}
+							</span>
+							{keyLines.get(n) && <span class="block leading-relaxed text-muted-foreground" data-slide-key>{keyLines.get(n)}</span>}
 						</figcaption>
 					</figure>
 				))}

@@ -21,7 +21,7 @@ const sampleQuery = sample ? '?sample=1' : '';
 ---
 
 <Layout title={`운영체제 ${week}주차 · AI 스터디 파트너`}>
-	<nav class="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 pt-4 text-sm" aria-label="주차 이동">
+	<nav class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-4 text-sm" aria-label="주차 이동">
 		<span class="text-muted-foreground">운영체제</span>
 		{SAMPLE_WEEKS.map((sampleWeek) => (
 			<a
@@ -36,7 +36,7 @@ const sampleQuery = sample ? '?sample=1' : '';
 			</a>
 		))}
 	</nav>
-	<main class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
+	<main class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
 		<!-- Order matters: core-flow buttons must stay early in the DOM (first 60 interactive elements). -->
 		<SampleGuide week={week} sample={sample} />
 		<LectureListen week={week} sample={sample} />
