@@ -1,7 +1,8 @@
 // Seeds the sample course (운영체제, weeks 1–2) into D1 from src/data/sample.
 // Usage: node scripts/seed-sample.mjs --local | --remote
 //
-// Inserts missing sample records and keeps existing rows, including user edits.
+// Inserts missing sample records and keeps existing rows, including user edits; only sample wiki
+// rows whose text was stored with a broken encoding (U+FFFD) are replaced with the bundled text.
 // Look lectures up by (course slug, week) so new installations can assign their own IDs.
 
 import { execFileSync } from 'node:child_process';
@@ -72,9 +73,16 @@ const listMd = (dir) =>
 	readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
 		e.isDirectory() ? listMd(join(dir, e.name)) : e.name.endsWith('.md') ? [join(dir, e.name)] : [],
 	);
-for (const file of listMd(join(bundle, 'course'))) {
-	const path = relative(bundle, file).replaceAll('\\', '/');
-	if (path.endsWith('/index.md')) continue; // Directory listings, not concepts (OKF §4).
+const conceptPaths = listMd(join(bundle, 'course'))
+	.map((file) => [file, relative(bundle, file).replaceAll('\\', '/')])
+	.filter(([, path]) => !path.endsWith('/index.md')); // Directory listings, not concepts (OKF §4).
+// #70 A sample row saved with a broken text encoding (U+FFFD) is not a user edit worth keeping:
+// drop it so the insert below restores the bundled text. Every other row, edits included, stays.
+const corrupted = (column) => `instr(${column}, char(65533)) > 0`;
+sql.push(
+	`DELETE FROM concepts WHERE course_id = ${courseId} AND path IN (${conceptPaths.map(([, path]) => q(path)).join(', ')}) AND (${['body', 'title', 'frontmatter'].map(corrupted).join(' OR ')});`,
+);
+for (const [file, path] of conceptPaths) {
 	const { frontmatter, body } = splitFrontmatter(readFileSync(file, 'utf8'), path);
 	sql.push(
 		`INSERT INTO concepts (path, course_id, title, frontmatter, body, updated_at) VALUES (${q(path)}, ${courseId}, ${q(frontmatter.title)}, ${json(frontmatter)}, ${q(body)}, ${now}) ON CONFLICT (path) DO NOTHING;`,

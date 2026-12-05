@@ -125,3 +125,15 @@ test('a slide preview evidence link selects that slide in the lecture viewer', a
 	await expect(page).toHaveURL(/#slide-3$/);
 	await expect(page.locator('figure#slide-3')).toBeVisible();
 });
+
+// #70 Text that arrived in a broken encoding (U+FFFD) is refused instead of reaching the shared wiki.
+test('a wiki edit containing broken characters is refused with a correction hint', async ({ page }) => {
+	await page.goto('/courses/os/wiki/concepts/process?edit=1');
+	const textarea = page.getByPlaceholder('개념 설명을 고쳐 쓰세요', { exact: false });
+	const original = await textarea.inputValue();
+	await textarea.fill(`# ��\n\n${original}`);
+	await page.getByTestId('wiki-save-button').click();
+	await expect(page.getByTestId('wiki-edit-error')).toContainText('글자가 깨진 채로 전송됐습니다');
+	await page.goto('/courses/os/wiki/concepts/process');
+	await expect(page.getByTestId('wiki-body')).not.toContainText('�');
+});

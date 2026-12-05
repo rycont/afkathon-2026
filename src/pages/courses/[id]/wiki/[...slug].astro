@@ -29,6 +29,8 @@ if (Astro.request.method === 'POST') {
 	}
 	if (!body) error = '내용을 비워 둘 수 없어요. 고친 내용을 입력해 주세요.';
 	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
+	// #70 U+FFFD means the text was sent in another encoding and is already lost: never store it.
+	else if (body.includes('\uFFFD')) error = '글자가 깨진 채로 전송됐습니다. 깨진 부분(�)을 지우거나 다시 입력한 뒤 저장해 주세요.';
 	else if (openedAt === String(entry.updatedAt ?? '') && await saveEntry(id, entry, body, visitor) !== null) {
 		return Astro.redirect(`/courses/${id}/wiki/${slug}?saved=1`, 303);
 	} else {
