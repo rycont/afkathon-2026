@@ -6,6 +6,7 @@ import { gemini } from '../../../../lib/gemini-env';
 import { CHUNK_SECONDS, CHUNK_STEP_SECONDS, removeOverlap, type ListenChunk } from '../../../../lib/listen';
 import { sampleLecture } from '../../../../lib/listen-sample';
 import { reserveRecording, storedChunk, storeChunk, type RecordingRun } from '../../../../lib/listen-store';
+import { pcmWavDuration, readUploadForm, UploadTooLargeError } from '../../../../lib/listen-upload';
 
 export const prerender = false;
 
@@ -46,29 +47,43 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 		}
 		return json({ baseIndex: 0, runStartedAt: null } satisfies RecordingRun);
 	}
-	const length = Number(request.headers.get('content-length'));
-	if (length > MAX_AUDIO_BYTES + 64_000) return json({ error: '음성 파일이 너무 큽니다.' }, 413);
-	const form = await request.formData().catch(() => null);
-	const rawIndex = form?.get('chunk_index');
+	let form: FormData;
+	try {
+		form = await readUploadForm(request, MAX_AUDIO_BYTES + 64_000);
+	} catch (error) {
+		if (error instanceof UploadTooLargeError) return json({ error: '음성 파일이 너무 큽니다.' }, 413);
+		return json({ error: '녹음 요청을 읽을 수 없습니다.' }, 400);
+	}
+	const rawIndex = form.get('chunk_index');
 	if (typeof rawIndex !== 'string' || !/^\d{1,6}$/.test(rawIndex)) {
 		return json({ error: '녹음 구간 번호를 확인해 주세요.' }, 400);
 	}
 	const index = Number(rawIndex);
 	const fixture = lecture.chunks[index];
 	if (sample && !fixture) return json({ error: '예시 전사 구간을 찾을 수 없습니다.' }, 404);
-	const audio = form?.get('audio');
-	const previous = form?.get('previous') ?? '';
-	const baseIndex = Number(form?.get('base_index') ?? 0);
-	const runStartedAt = form?.has('run_started_at') ? Number(form.get('run_started_at')) : null;
+	const audio = form.get('audio');
+	const previous = form.get('previous') ?? '';
+	const baseIndex = Number(form.get('base_index') ?? 0);
+	const runStartedAt = form.has('run_started_at') ? Number(form.get('run_started_at')) : null;
 	const run: RecordingRun = { baseIndex, runStartedAt };
 	const start = (index - baseIndex) * CHUNK_STEP_SECONDS;
-	const end = Number(form?.get('end'));
+	const end = Number(form.get('end'));
+	if (!sample && audio instanceof File && audio.size > MAX_AUDIO_BYTES) {
+		return json({ error: '음성 파일이 너무 큽니다.' }, 413);
+	}
 	if (!sample && (!(audio instanceof File) || audio.type !== 'audio/wav' || audio.size <= 44 ||
-		audio.size > MAX_AUDIO_BYTES || !Number.isSafeInteger(baseIndex) || baseIndex < 0 || baseIndex > index ||
+		!Number.isSafeInteger(baseIndex) || baseIndex < 0 || baseIndex > index ||
 		(runStartedAt !== null && (!Number.isSafeInteger(runStartedAt) || runStartedAt <= 0)) ||
 		!Number.isFinite(end) || end <= start || end > start + CHUNK_SECONDS ||
 		typeof previous !== 'string' || previous.length > MAX_TEXT_LENGTH)) {
 		return json({ error: '녹음 파일 또는 구간 정보가 올바르지 않습니다.' }, 400);
+	}
+	const bytes = !sample && audio instanceof File ? await audio.arrayBuffer() : undefined;
+	if (bytes) {
+		const duration = pcmWavDuration(bytes);
+		if (duration === undefined || duration > CHUNK_SECONDS + 1) {
+			return json({ error: '31초 이하의 PCM WAV 녹음 파일을 보내 주세요.' }, 400);
+		}
 	}
 	const lectureId = !sample && runStartedAt !== null ? await findLectureId(lecture.week) : undefined;
 	if (lectureId !== undefined) {
@@ -88,8 +103,8 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 				'말이 들리지 않으면 text는 빈 문자열로 두세요. 음성의 주제와 가장 가까운 슬라이드 번호 하나를 고르세요.',
 				...lecture.slides.map(({ n, title }) => `${n}. ${title}`),
 			].join('\n') },
-			...(!sample && audio instanceof File ? [{
-				inlineData: { mimeType: 'audio/wav', data: Buffer.from(await audio.arrayBuffer()).toString('base64') },
+			...(bytes ? [{
+				inlineData: { mimeType: 'audio/wav', data: Buffer.from(bytes).toString('base64') },
 			}] : []),
 		],
 		schema: { type: 'object', properties: { text: { type: 'string' }, slide: { type: 'integer' } }, required: ['text', 'slide'] },
