@@ -1,4 +1,5 @@
 ---
+import { feedbackExampleNote, parseFeedbackWeek } from '../../lib/feedback';
 import { FEEDBACK_NOTE_MAX } from '../../lib/feedback-timing';
 
 interface Props {
@@ -7,6 +8,9 @@ interface Props {
 }
 
 const { week, sample } = Astro.props;
+const feedbackWeek = parseFeedbackWeek(String(week));
+if (!feedbackWeek) throw new Error('Unknown lecture week');
+const exampleNote = feedbackExampleNote(feedbackWeek);
 ---
 
 <section class="card min-w-0" data-component="NoteFeedback" data-week={week} data-sample={sample ? '1' : '0'} aria-labelledby="note-feedback-title">
@@ -17,7 +21,10 @@ const { week, sample } = Astro.props;
 	<section class="space-y-4">
 		<form class="space-y-3">
 			<div class="field">
-				<label for="lecture-note" class="sr-only">수업 필기</label>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<label for="lecture-note">수업 필기</label>
+					<button type="button" class="btn" data-variant="outline" data-size="sm" data-example-note={exampleNote}>예시 필기 불러오기</button>
+				</div>
 				<textarea
 					id="lecture-note"
 					class="textarea min-h-32"
@@ -90,7 +97,8 @@ const { week, sample } = Astro.props;
 	for (const section of document.querySelectorAll<HTMLElement>('[data-component="NoteFeedback"]')) {
 		const form = section.querySelector('form')!;
 		const noteInput = form.querySelector('textarea')!;
-		const submit = form.querySelector('button')!;
+		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+		const loadExample = form.querySelector<HTMLButtonElement>('[data-example-note]')!;
 		const status = section.querySelector<HTMLElement>('[data-feedback-status]')!;
 		const error = section.querySelector<HTMLElement>('[data-feedback-error]')!;
 		const example = section.querySelector<HTMLElement>('[data-feedback-example]')!;
@@ -113,7 +121,8 @@ const { week, sample } = Astro.props;
 			status.hidden = !message;
 		}
 
-		function renderFeedback(items: FeedbackResponse['data']['items'], workedExample: boolean) {
+		// Cached feedback cites the sample lecture, so its evidence links point there.
+		function renderFeedback(items: FeedbackResponse['data']['items'], cached: boolean) {
 			results.replaceChildren();
 			results.hidden = items.length === 0;
 			for (const item of items) {
@@ -141,7 +150,7 @@ const { week, sample } = Astro.props;
 				for (const citation of item.evidence) {
 					const row = citationTemplate.content.cloneNode(true) as DocumentFragment;
 					const otherWeek = citation.week !== undefined && citation.week !== week;
-					const sampleEvidence = sample || workedExample;
+					const sampleEvidence = sample || cached;
 					const lecturePath = otherWeek || sampleEvidence !== sample
 						? `/lecture/${citation.week ?? week}${sampleEvidence ? '?sample=1' : ''}`
 						: '';
@@ -150,7 +159,8 @@ const { week, sample } = Astro.props;
 					slide.textContent = `${otherWeek ? `${citation.week}주차 · ` : ''}슬라이드 ${citation.slide}`;
 					const chunk = row.querySelector<HTMLAnchorElement>('[data-chunk]')!;
 					if (citation.chunkIndex !== undefined) {
-						chunk.href = `${lecturePath}#chunk-${citation.chunkIndex}`;
+						// A chunk can span several slides, so name the cited one (see LectureListen).
+						chunk.href = `${lecturePath}#chunk-${citation.chunkIndex}/slide-${citation.slide}`;
 						chunk.textContent = `전사 ${citation.t}`;
 					} else {
 						chunk.remove();
@@ -203,10 +213,10 @@ const { week, sample } = Astro.props;
 					return;
 				}
 				if (!response.ok) throw new Error('Feedback request failed');
-				const { data }: FeedbackResponse = await response.json();
+				const { data, source }: FeedbackResponse = await response.json();
 				lastReviewed = note;
 				if (noteInput.value.trim() === note) changedAt = undefined;
-				renderFeedback(data.items, !!data.exampleNote);
+				renderFeedback(data.items, source === 'fallback');
 				exampleNote.textContent = data.exampleNote ?? '';
 				example.hidden = !data.exampleNote;
 				showStatus(data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');
@@ -228,6 +238,11 @@ const { week, sample } = Astro.props;
 			}
 		}
 
+		loadExample.addEventListener('click', () => {
+			noteInput.value = loadExample.dataset.exampleNote ?? '';
+			noteInput.dispatchEvent(new Event('input'));
+			noteInput.focus();
+		});
 		noteInput.addEventListener('input', () => {
 			const note = noteInput.value.trim();
 			changedAt = note && (saving || note !== lastReviewed) ? changedAt ?? performance.now() : undefined;

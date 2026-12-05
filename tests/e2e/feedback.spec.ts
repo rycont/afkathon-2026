@@ -27,7 +27,7 @@ test('sample notes show all three types, source links, and a dismiss button', as
 	await expect(section.getByText('연결', { exact: true })).toBeVisible();
 	const misconception = section.getByRole('article').filter({ hasText: '스레드는 코드와 힙을 공유한다' });
 	await expect(misconception.getByRole('link', { name: '슬라이드 6' }).first()).toHaveAttribute('href', '#slide-6');
-	await expect(misconception.getByRole('link', { name: '전사 01:03' }).first()).toHaveAttribute('href', '#chunk-2');
+	await expect(misconception.getByRole('link', { name: '전사 01:03' }).first()).toHaveAttribute('href', '#chunk-2/slide-6');
 	await expect(misconception.locator('blockquote').last()).toContainText('코드, 데이터, 힙은 같은 프로세스의 스레드끼리 공유합니다');
 
 	if (process.env.FEEDBACK_SCREENSHOTS === '1') {
@@ -48,6 +48,40 @@ test('sample notes show all three types, source links, and a dismiss button', as
 	await misconception.getByRole('button', { name: '숨기기' }).click();
 	await expect(misconception).toHaveCount(0);
 	await expect(section.getByText('연결', { exact: true })).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('the loaded example note gets its own feedback, and transcript evidence selects the cited slide', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	const section = await openSample(page);
+	await section.getByRole('button', { name: '예시 필기 불러오기' }).click();
+	await expect(page.getByPlaceholder(placeholder)).toHaveValue(sample.note);
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+
+	const pcb = section.getByRole('article').filter({ hasText: 'PCB에는 레지스터 값도 저장된다' });
+	await expect(pcb).toBeVisible();
+	await expect(section.getByText('오개념', { exact: true })).toBeVisible();
+	await expect(section.getByRole('heading', { name: '예시 필기 기준 피드백' })).toBeHidden();
+
+	// Chunk 1 is aligned to slide 5, but this evidence quotes the part of it about slide 4.
+	const evidence = pcb.getByRole('link', { name: '전사 00:37' });
+	await expect(evidence).toHaveAttribute('href', '#chunk-1/slide-4');
+	await evidence.click();
+	await expect(page.locator('#chunk-1')).toBeVisible();
+	await expect(page.locator('#slide-4')).toHaveAttribute('aria-current', 'true');
+	await expect(page.locator('#slide-5')).toBeHidden();
+	await page.waitForTimeout(3000);
+	await expect(page.locator('#slide-4'), 'the sample replay keeps the cited slide').toHaveAttribute('aria-current', 'true');
+
+	if (process.env.FEEDBACK_SCREENSHOTS === '1') {
+		await section.screenshot({ path: 'docs/screenshots/feedback-example.png' });
+		await page.setViewportSize({ width: 390, height: 844 });
+		const clip = await section.evaluate((element) => {
+			const bounds = element.getBoundingClientRect();
+			return { x: 0, y: Math.floor(bounds.top + window.scrollY), width: 390, height: Math.ceil(bounds.height) };
+		});
+		await page.screenshot({ path: 'docs/screenshots/feedback-example-mobile.png', fullPage: true, clip });
+	}
 	expect(errors).toEqual([]);
 });
 
@@ -95,7 +129,7 @@ test('live notes send the rendered transcript and link fallback evidence to the 
 		sample: false,
 		transcript: [{ index: 7, slide: 5, range: '03:16–03:46', text: '문맥 교환에 비용이 들어요.' }],
 	});
-	await expect(section.getByRole('link', { name: '전사 00:44' })).toHaveAttribute('href', '/lecture/1?sample=1#chunk-1');
+	await expect(section.getByRole('link', { name: '전사 00:44' })).toHaveAttribute('href', '/lecture/1?sample=1#chunk-1/slide-5');
 });
 
 test('oversized live notes and transcript show the Korean 413 message', async ({ page }) => {

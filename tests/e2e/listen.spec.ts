@@ -27,6 +27,17 @@ test('replays the lecture in order alongside the aligned slides', async ({ page 
 	expect(errors).toEqual([]);
 });
 
+test('a chunk anchor selects the cited slide, or the chunk\'s own slide when none is cited', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	await page.goto(`${lecture}#chunk-1/slide-4`);
+	await expect(page.locator('#chunk-1')).toBeVisible();
+	await expect(page.locator('#slide-4')).toHaveAttribute('aria-current', 'true');
+	await page.goto(`${lecture}#chunk-1`);
+	await expect(page.locator('#chunk-1')).toBeVisible();
+	await expect(page.locator('#slide-5')).toHaveAttribute('aria-current', 'true');
+	expect(errors).toEqual([]);
+});
+
 test('stacks the same lecture at 390px', async ({ page }) => {
 	const errors = trackConsoleErrors(page);
 	await page.setViewportSize({ width: 390, height: 844 });

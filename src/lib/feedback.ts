@@ -35,6 +35,13 @@ export function feedbackExampleNote(week: FeedbackWeek): string {
 	return materials[week].feedback.note;
 }
 
+const normalizeNote = (note: string) => note.replace(/\s+/g, ' ').trim();
+
+/** True when the note is the fixture note the cached feedback was written for. */
+export function isFeedbackExampleNote(week: FeedbackWeek, note: string): boolean {
+	return normalizeNote(note) === normalizeNote(feedbackExampleNote(week));
+}
+
 const kinds = ['missed', 'misconception', 'connection'] as const satisfies readonly FeedbackKind[];
 
 const schema = {
@@ -220,6 +227,9 @@ ${JSON.stringify({
 			})),
 		},
 		timeoutMs: sample ? 6000 : undefined,
+		// The cached feedback was written for this exact note, so it is the real answer
+		// and the "예시 필기 불러오기" path stays instant and identical on every run.
+		preferCache: isFeedbackExampleNote(week, note),
 		validate: (value): value is { items: FeedbackItem[] } => isGroundedFeedback(value, week, liveTranscript),
 	};
 }

@@ -126,14 +126,26 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 		}
 	}
 
-	function selectAnchor(hash: string) {
-		const slide = hash.match(/^#slide-(\d+)$/);
-		const chunk = hash.match(/^#chunk-(\d+)$/);
-		const target = chunk && document.getElementById(`chunk-${chunk[1]}`);
-		if (!slide && !target) return;
+	/**
+	 * Lecture anchors that evidence links anywhere on the page (or from another page) can use:
+	 * - `#slide-{n}`: select slide n (1-based).
+	 * - `#chunk-{i}`: reveal transcript chunk i (0-based) and select the slide it is aligned to.
+	 * - `#chunk-{i}/slide-{n}`: reveal chunk i and select slide n. Use this for a cited
+	 *   timestamp, because one 30-second chunk can span several slides.
+	 * Returns the element to scroll to, or undefined when the hash is not a lecture anchor.
+	 */
+	function selectAnchor(hash: string): HTMLElement | undefined {
+		const match = hash.match(/^#(?:chunk-(\d+)(?:\/slide-(\d+))?|slide-(\d+))$/);
+		if (!match) return;
+		const [, chunkIndex, citedSlide, slideOnly] = match;
+		const slideNumber = citedSlide ?? slideOnly;
+		const chunk = chunkIndex !== undefined ? document.getElementById(`chunk-${chunkIndex}`) : null;
+		const slide = slideNumber ?? chunk?.dataset.chunkSlide;
+		if (!chunk && slideNumber === undefined) return;
 		manuallySelected = true;
-		if (target) target.hidden = false;
-		showSlide(Number(slide ? slide[1] : target && target.dataset.chunkSlide));
+		if (chunk) chunk.hidden = false;
+		if (slide) showSlide(Number(slide));
+		return chunk ?? document.getElementById(`slide-${slide}`) ?? undefined;
 	}
 
 	for (const button of slideButtons) {
@@ -145,11 +157,12 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 	// Evidence links elsewhere on the lecture page use these same anchors.
 	document.addEventListener('click', (event) => {
 		const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="#"]');
-		if (link) selectAnchor(link.hash);
+		const target = link && selectAnchor(link.hash);
+		// The browser scrolls to `#slide-n` and `#chunk-i` itself; `#chunk-i/slide-n` names no element.
+		if (target && target.id !== link.hash.slice(1)) target.scrollIntoView();
 	});
 	window.addEventListener('hashchange', () => selectAnchor(location.hash));
-	selectAnchor(location.hash);
-	if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+	selectAnchor(location.hash)?.scrollIntoView();
 
 	if (root.dataset.sample === '1') {
 		const chunks = [...transcript.querySelectorAll<HTMLElement>('[data-chunk-slide]')];

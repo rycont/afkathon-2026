@@ -4,6 +4,7 @@ import { courses, db, feedback, lectures, notes } from '../../../../db';
 import {
 	feedbackExampleNote,
 	feedbackOptions,
+	isFeedbackExampleNote,
 	linkFeedback,
 	parseFeedbackTranscript,
 	parseFeedbackWeek,
@@ -84,6 +85,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 	const cached = source === 'fallback';
 	const items = linkFeedback(data.items, week, cached, cached ? undefined : transcript);
 	await saveFeedback(week, note, items);
-	const exampleNote = cached ? feedbackExampleNote(week) : undefined;
+	// Cached feedback for any other note is labeled with the note it was actually written for.
+	const exampleNote = cached && !isFeedbackExampleNote(week, note) ? feedbackExampleNote(week) : undefined;
 	return json({ data: { items, exampleNote }, source });
 };

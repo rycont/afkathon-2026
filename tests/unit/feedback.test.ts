@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { feedbackOptions, linkFeedback, parseFeedbackTranscript } from '../../src/lib/feedback.ts';
+import { feedbackExampleNote, feedbackOptions, isFeedbackExampleNote, linkFeedback, parseFeedbackTranscript } from '../../src/lib/feedback.ts';
 import { nextAutomaticFeedbackAt } from '../../src/lib/feedback-timing.ts';
 import { generateJson } from '../../src/lib/gemini.ts';
 
@@ -92,4 +92,23 @@ test('live feedback uses rendered chunk indexes, text, and start timestamps', ()
 	assert.equal(options.validate?.({ items: [{ ...item, evidence: [{ ...item.evidence[0], quote: '문맥 교환은 순수한 오버헤드입니다' }] }] }), false);
 	assert.equal(parseFeedbackTranscript([...transcript, ...transcript]), undefined);
 	assert.deepEqual(parseFeedbackTranscript(transcript), transcript);
+});
+
+test('the loaded example note uses its cached feedback without calling Gemini', async () => {
+	const note = feedbackExampleNote(1);
+	const retyped = `  ${note.replaceAll('\n', '\r\n   ')}\n`;
+	assert.equal(isFeedbackExampleNote(1, retyped), true);
+	assert.equal(isFeedbackExampleNote(2, note), false);
+	assert.equal(isFeedbackExampleNote(1, `${note} 스택은 스레드마다 따로 가진다.`), false);
+
+	for (const sample of [true, false]) {
+		const result = await generateJson(feedbackOptions(1, retyped, sample), {
+			apiKey: 'unit-test',
+			model: 'unit-test',
+			fetch: async () => assert.fail('The example note has cached feedback'),
+		});
+		assert.equal(result.source, 'fallback');
+		assert.equal(result.data.items.length, 4);
+	}
+	assert.equal(feedbackOptions(1, '스레드는 코드와 힙을 공유한다.', true).preferCache, false);
 });
