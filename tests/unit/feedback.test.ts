@@ -17,7 +17,9 @@ test('automatic feedback is due 90 seconds after editing or the previous request
 
 test('Gemini failure returns the three cached feedback kinds with linked slide and transcript evidence', async () => {
 	let calls = 0;
-	const result = await generateJson(feedbackOptions(1, '스레드는 각자 코드와 힙을 가짐', false), {
+	const options = feedbackOptions(1, '스레드는 각자 코드와 힙을 가짐', true);
+	assert.equal(options.timeoutMs, 6000);
+	const result = await generateJson(options, {
 		apiKey: 'unit-test',
 		model: 'unit-test',
 		fetch: async () => {
@@ -42,13 +44,12 @@ test('Gemini failure returns the three cached feedback kinds with linked slide a
 	});
 });
 
-test('sample week 2 uses the cache and resolves evidence against the right week', async () => {
+test('sample week 2 falls back without a key and resolves evidence against the right week', async () => {
 	const result = await generateJson(feedbackOptions(2, '디스패처가 CPU를 넘겨줌', true), {
-		apiKey: 'unit-test',
 		model: 'unit-test',
-		fetch: async () => assert.fail('Sample feedback must not call Gemini'),
+		fetch: async () => assert.fail('A Gemini request requires a key'),
 	});
-	assert.equal(result.reason, 'preferCache');
+	assert.equal(result.source, 'fallback');
 
 	const items = linkFeedback(result.data.items, 2, true);
 	const connection = items.find(({ type }) => type === 'connection');
@@ -56,6 +57,20 @@ test('sample week 2 uses the cache and resolves evidence against the right week'
 	assert.equal(connection?.evidence[1].week, 1);
 	assert.equal(connection?.evidence[1].chunkIndex, 1);
 	assert.equal(items.find(({ type }) => type === 'misconception')?.evidence[1].slide, 6);
+});
+
+test('sample mode sends the typed note and uses a successful Gemini response', async () => {
+	const note = '문맥 교환 시 CPU가 유용한 일을 하나요?';
+	const result = await generateJson(feedbackOptions(1, note, true), {
+		apiKey: 'unit-test',
+		model: 'unit-test',
+		fetch: async (_url, init) => {
+			assert.match(String(init?.body), new RegExp(note.slice(0, -1)));
+			return Response.json({ candidates: [{ content: { parts: [{ text: '{"items":[]}' }] } }] });
+		},
+	});
+	assert.equal(result.source, 'gemini');
+	assert.deepEqual(result.data, { items: [] });
 });
 
 test('live feedback rejects unsupported kinds, wrong timestamps and fabricated quotes', () => {

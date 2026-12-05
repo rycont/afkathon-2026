@@ -20,12 +20,19 @@ type FeedbackItem = {
 };
 
 export type LinkedFeedbackItem = Omit<FeedbackItem, 'evidence'> & { evidence: LinkedCitation[] };
-export type FeedbackResponse = { data: { items: LinkedFeedbackItem[] }; source: ResultSource };
+export type FeedbackResponse = {
+	data: { items: LinkedFeedbackItem[]; exampleNote?: string };
+	source: ResultSource;
+};
 
 const materials = {
 	1: { slides: week1Lecture.slides, chunks: week1Chunks.chunks, feedback: week1Feedback },
 	2: { slides: week2Lecture.slides, chunks: week2Chunks.chunks, feedback: week2Feedback },
 };
+
+export function feedbackExampleNote(week: FeedbackWeek): string {
+	return materials[week].feedback.note;
+}
 
 const kinds = ['missed', 'misconception', 'connection'] as const satisfies readonly FeedbackKind[];
 
@@ -161,7 +168,7 @@ ${JSON.stringify({
 				evidence,
 			})),
 		},
-		preferCache: sample,
+		timeoutMs: sample ? 6000 : undefined,
 		validate: (value): value is { items: FeedbackItem[] } => isGroundedFeedback(value, week),
 	};
 }

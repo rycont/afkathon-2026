@@ -32,6 +32,10 @@ const { week, sample } = Astro.props;
 
 		<p data-feedback-status role="status" class="text-sm text-muted-foreground" hidden></p>
 		<p data-feedback-error role="alert" class="text-sm text-destructive" hidden></p>
+		<div data-feedback-example class="space-y-2 rounded-lg border border-border bg-muted/50 p-4" hidden>
+			<h3 class="font-semibold">예시 필기 기준 피드백</h3>
+			<blockquote class="text-sm whitespace-pre-wrap wrap-break-word text-muted-foreground"></blockquote>
+		</div>
 		<div data-feedback-results aria-label="필기 피드백 결과" class="grid gap-3 md:grid-cols-2" hidden></div>
 	</section>
 
@@ -75,6 +79,8 @@ const { week, sample } = Astro.props;
 		const submit = form.querySelector('button')!;
 		const status = section.querySelector<HTMLElement>('[data-feedback-status]')!;
 		const error = section.querySelector<HTMLElement>('[data-feedback-error]')!;
+		const example = section.querySelector<HTMLElement>('[data-feedback-example]')!;
+		const exampleNote = example.querySelector('blockquote')!;
 		const results = section.querySelector<HTMLElement>('[data-feedback-results]')!;
 		const itemTemplate = section.querySelector<HTMLTemplateElement>('[data-feedback-item]')!;
 		const citationTemplate = section.querySelector<HTMLTemplateElement>('[data-feedback-citation]')!;
@@ -112,6 +118,7 @@ const { week, sample } = Astro.props;
 					(next?.querySelector('button') ?? submit).focus();
 					if (!results.children.length) {
 						results.hidden = true;
+						example.hidden = true;
 						showStatus('모든 피드백을 숨겼어요.');
 					}
 				});
@@ -172,13 +179,13 @@ const { week, sample } = Astro.props;
 					body: JSON.stringify({ note, sample }),
 				});
 				if (!response.ok) throw new Error('Feedback request failed');
-				const { data, source }: FeedbackResponse = await response.json();
+				const { data }: FeedbackResponse = await response.json();
 				lastReviewed = note;
 				if (noteInput.value.trim() === note) changedAt = undefined;
 				renderFeedback(data.items);
-				showStatus(source === 'fallback'
-					? '예시 필기를 바탕으로 저장해 둔 피드백이에요.'
-					: data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');
+				exampleNote.textContent = data.exampleNote ?? '';
+				example.hidden = !data.exampleNote;
+				showStatus(data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');
 			} catch {
 				showStatus('');
 				error.textContent = '피드백을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';

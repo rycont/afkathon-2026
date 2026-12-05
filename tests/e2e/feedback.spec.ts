@@ -13,13 +13,15 @@ async function openSample(page: Page) {
 test('sample notes show all three types, source links, and a dismiss button', async ({ page }) => {
 	const errors = trackConsoleErrors(page);
 	const section = await openSample(page);
-	await page.getByPlaceholder(placeholder).fill(sample.note);
+	await page.getByPlaceholder(placeholder).fill('스레드는 코드와 힙을 공유한다.');
 	const feedbackResponse = page.waitForResponse((response) => new URL(response.url()).pathname === path);
 	await page.getByRole('button', { name: '피드백 받기' }).click();
 	const response = await feedbackResponse;
 	expect(response.ok()).toBe(true);
 	expect((await response.json()).source).toBe('fallback');
 
+	await expect(section.getByRole('heading', { name: '예시 필기 기준 피드백' })).toBeVisible();
+	await expect(section.locator('[data-feedback-example] blockquote')).toHaveText(sample.note);
 	await expect(section.getByText('놓친 핵심', { exact: true })).toHaveCount(2);
 	await expect(section.getByText('오개념', { exact: true })).toBeVisible();
 	await expect(section.getByText('연결', { exact: true })).toBeVisible();

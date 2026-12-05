@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { and, eq } from 'drizzle-orm';
 import { courses, db, feedback, lectures, notes } from '../../../../db';
-import { feedbackOptions, linkFeedback, parseFeedbackWeek, type FeedbackWeek, type LinkedFeedbackItem } from '../../../../lib/feedback';
+import { feedbackExampleNote, feedbackOptions, linkFeedback, parseFeedbackWeek, type FeedbackWeek, type LinkedFeedbackItem } from '../../../../lib/feedback';
 import { FEEDBACK_NOTE_MAX } from '../../../../lib/feedback-timing';
 import { gemini } from '../../../../lib/gemini-env';
 
@@ -63,5 +63,6 @@ export const POST: APIRoute = async ({ params, request }) => {
 	const { data, source } = await gemini(feedbackOptions(week, note, sample));
 	const items = linkFeedback(data.items, week, source === 'fallback');
 	await saveFeedback(week, note, items);
-	return json({ data: { items }, source });
+	const exampleNote = source === 'fallback' ? feedbackExampleNote(week) : undefined;
+	return json({ data: { items, exampleNote }, source });
 };
