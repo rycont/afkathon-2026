@@ -91,6 +91,7 @@ Set up per [README > 에이전트 도구 3종 초기화](README.md#에이전트-
 
 - **Astro Docs MCP** (`astro-docs`): look up Astro APIs here before writing Astro code; do not rely on memory for Astro 7.
 - **Drizzle Kit MCP** (`drizzle`) and the Drizzle skill: use for schema changes, migration generation, and drizzle-kit errors.
+- **DESIGN.md**: read [DESIGN.md](DESIGN.md) (tokens, component and copy rules) before changing UI.
 - **Basecoat skill**: load before writing any UI markup. Build UI from Basecoat components (`.btn`, `.card`, `.field`, `.badge`, …) instead of hand-rolled styles; the judge-bot constraints below still win.
 
 ## Autonomy
