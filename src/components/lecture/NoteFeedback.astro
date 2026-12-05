@@ -39,12 +39,17 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 
 		<p data-feedback-status role="status" class="text-sm text-muted-foreground" hidden></p>
 		<p data-feedback-error role="alert" class="text-sm text-destructive" hidden></p>
+		<div data-feedback-example-action hidden></div>
 		<div data-feedback-example class="space-y-2 rounded-lg border border-border bg-muted/50 p-4" hidden>
 			<h3 class="font-semibold">예시 필기 기준 피드백</h3>
 			<blockquote class="text-sm whitespace-pre-wrap wrap-break-word text-muted-foreground"></blockquote>
 		</div>
 		<div data-feedback-results aria-label="필기 피드백 결과" class="grid gap-3 md:grid-cols-2" hidden></div>
 	</section>
+
+	<template data-feedback-example-button>
+		<button type="button" class="btn" data-variant="outline">예시 피드백 보기</button>
+	</template>
 
 	<template data-feedback-item>
 		<article class="card min-w-0 gap-3 py-4 wrap-break-word">
@@ -101,6 +106,8 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 		const loadExample = form.querySelector<HTMLButtonElement>('[data-example-note]')!;
 		const status = section.querySelector<HTMLElement>('[data-feedback-status]')!;
 		const error = section.querySelector<HTMLElement>('[data-feedback-error]')!;
+		const exampleAction = section.querySelector<HTMLElement>('[data-feedback-example-action]')!;
+		const exampleButton = section.querySelector<HTMLTemplateElement>('[data-feedback-example-button]')!;
 		const example = section.querySelector<HTMLElement>('[data-feedback-example]')!;
 		const exampleNote = example.querySelector('blockquote')!;
 		const results = section.querySelector<HTMLElement>('[data-feedback-results]')!;
@@ -194,8 +201,14 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			saving = true;
 			changedAt = undefined;
 			lastRequestedAt = performance.now();
+			lastReviewed = '';
 			submit.disabled = true;
 			results.setAttribute('aria-busy', 'true');
+			renderFeedback([], false);
+			example.hidden = true;
+			example.removeAttribute('tabindex');
+			exampleAction.hidden = true;
+			exampleAction.replaceChildren();
 			error.hidden = true;
 			showStatus('필기와 수업 자료를 비교하고 있어요…');
 
@@ -214,11 +227,25 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				}
 				if (!response.ok) throw new Error('Feedback request failed');
 				const { data, source }: FeedbackResponse = await response.json();
-				lastReviewed = note;
 				if (noteInput.value.trim() === note) changedAt = undefined;
+				if (data.exampleNote) {
+					showStatus('내 필기 분석을 완료하지 못했어요. 입력한 필기는 그대로 남아 있어요.');
+					exampleNote.textContent = data.exampleNote;
+					const button = exampleButton.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
+					button.addEventListener('click', () => {
+						example.hidden = false;
+						renderFeedback(data.items, true);
+						example.tabIndex = -1;
+						example.focus();
+						exampleAction.hidden = true;
+						exampleAction.replaceChildren();
+					});
+					exampleAction.appendChild(button);
+					exampleAction.hidden = false;
+					return;
+				}
+				lastReviewed = note;
 				renderFeedback(data.items, source === 'fallback');
-				exampleNote.textContent = data.exampleNote ?? '';
-				example.hidden = !data.exampleNote;
 				showStatus(data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');
 			} catch {
 				showStatus('');

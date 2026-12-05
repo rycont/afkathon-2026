@@ -84,8 +84,8 @@ export const POST: APIRoute = async ({ params, request }) => {
 	const { data, source } = await gemini(feedbackOptions(week, note, sample, transcript));
 	const cached = source === 'fallback';
 	const items = linkFeedback(data.items, week, cached, cached ? undefined : transcript);
-	await saveFeedback(week, note, items);
-	// Cached feedback for any other note is labeled with the note it was actually written for.
-	const exampleNote = cached && !isFeedbackExampleNote(week, note) ? feedbackExampleNote(week) : undefined;
+	if (!sample) await saveFeedback(week, note, cached ? [] : items);
+	const needsExampleLabel = cached && (!sample || !isFeedbackExampleNote(week, note));
+	const exampleNote = needsExampleLabel ? feedbackExampleNote(week) : undefined;
 	return json({ data: { items, exampleNote }, source });
 };

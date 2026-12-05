@@ -10,16 +10,21 @@ async function openSample(page: Page) {
 	return page.locator('[data-component="NoteFeedback"]');
 }
 
-test('sample notes show all three types, source links, and a dismiss button', async ({ page }) => {
+test('a custom note can open the fallback example without changing the typed note', async ({ page }) => {
 	const errors = trackConsoleErrors(page);
 	const section = await openSample(page);
-	await page.getByPlaceholder(placeholder).fill('스레드는 코드와 힙을 공유한다.');
+	const note = '스레드는 코드와 힙을 공유한다.';
+	await page.getByPlaceholder(placeholder).fill(note);
 	const feedbackResponse = page.waitForResponse((response) => new URL(response.url()).pathname === path);
 	await page.getByRole('button', { name: '피드백 받기' }).click();
 	const response = await feedbackResponse;
 	expect(response.ok()).toBe(true);
 	expect((await response.json()).source).toBe('fallback');
 
+	await expect(section.getByRole('status')).toContainText('내 필기 분석을 완료하지 못했어요.');
+	await expect(section.getByText('오개념', { exact: true })).toBeHidden();
+	await section.getByRole('button', { name: '예시 피드백 보기' }).click();
+	await expect(page.getByPlaceholder(placeholder)).toHaveValue(note);
 	await expect(section.getByRole('heading', { name: '예시 필기 기준 피드백' })).toBeVisible();
 	await expect(section.locator('[data-feedback-example] blockquote')).toHaveText(sample.note);
 	await expect(section.getByText('놓친 핵심', { exact: true })).toHaveCount(2);
@@ -129,6 +134,7 @@ test('live notes send the rendered transcript and link fallback evidence to the 
 		sample: false,
 		transcript: [{ index: 7, slide: 5, range: '03:16–03:46', text: '문맥 교환에 비용이 들어요.' }],
 	});
+	await section.getByRole('button', { name: '예시 피드백 보기' }).click();
 	await expect(section.getByRole('link', { name: '전사 00:44' })).toHaveAttribute('href', '/lecture/1?sample=1#chunk-1/slide-5');
 });
 
