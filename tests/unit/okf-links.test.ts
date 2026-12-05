@@ -7,11 +7,12 @@ test('neutralizes unsupported generated link destinations and keeps their labels
 		'[위험](javascript:alert(1))',
 		'[혼합](<JaVaScRiPt:alert(2)>)',
 		'[엔티티](javascript&colon;alert(3))',
+		'[숫자형](javascript&#58;alert(4))',
 		'![파일](file:///etc/example)',
 		'[원격](//example.com/)',
 		'[스크립트]: data:text/html;base64,aaa',
 		'<mailto:student@example.com>',
-	].join('\n')), '위험\n혼합\n엔티티\n파일\n원격\n스크립트\nmailto:student@example.com');
+	].join('\n')), '위험\n혼합\n엔티티\n숫자형\n파일\n원격\n스크립트\nmailto:student@example.com');
 });
 
 test('preserves web URLs, relative paths, and fragments', () => {

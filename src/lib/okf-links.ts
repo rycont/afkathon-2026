@@ -1,6 +1,6 @@
 function isAllowedDestination(destination: string): boolean {
 	const url = destination.trim().replace(/\\([!-/:-@[-`{-~])/g, '$1');
-	const firstSegment = url.split(/[/?#]/, 1)[0];
+	const firstSegment = url.replace(/&#(?:x[\da-f]+|\d+);?/gi, '&numeric;').split(/[/?#]/, 1)[0];
 	if (!url || /[\u0000-\u0020\u007f\\]/.test(url) || url.startsWith('//')) return false;
 	// Reject entity encodings in the scheme position where a renderer could decode them.
 	if (/&(?:#|[a-z]+;)/i.test(firstSegment)) return false;
