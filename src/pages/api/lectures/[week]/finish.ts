@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
-import { and, asc, eq } from 'drizzle-orm';
-import { concepts, courses, db, lectures, transcriptChunks, type Concept } from '../../../../db';
+import { and, eq } from 'drizzle-orm';
+import { concepts, courses, db, lectures, type Concept } from '../../../../db';
+import { recordedTranscript } from '../../../../lib/finish-transcript';
 import { gemini } from '../../../../lib/gemini-env';
 import { mergeOkfChange, type OkfDocument } from '../../../../lib/okf';
 import {
@@ -40,12 +41,8 @@ async function lectureContext(week: number) {
 			.limit(1);
 		if (lecture) {
 			const documents = await db.select().from(concepts).where(eq(concepts.courseId, lecture.courseId));
-			const transcript = await db.select({
-				slide: transcriptChunks.slideIndex,
-				start: transcriptChunks.startS,
-				text: transcriptChunks.text,
-			}).from(transcriptChunks).where(eq(transcriptChunks.lectureId, lecture.id))
-				.orderBy(asc(transcriptChunks.chunkIndex));
+			const sampleTexts = new Set(finishFixtures(week).chunks.map(({ text }) => text));
+			const transcript = await recordedTranscript(db, lecture.id, sampleTexts);
 			return { lecture, documents, transcript };
 		}
 	} catch (error) {
@@ -129,7 +126,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 		? transcript.map(({ slide, start, text }) => ({ slide, t: timestamp(start), text }))
 		: fixtures.chunks.flatMap(({ segments }) => segments).map(({ slide, t, text }) => ({ slide, t, text }));
 
-	const { data } = await gemini<GeneratedFinish | typeof fixtures.fallback>({
+	const { data, source } = await gemini<GeneratedFinish | typeof fixtures.fallback>({
 		task: 'finish',
 		parts: [{ text: [
 			'운영체제 강의의 전사와 학생 필기를 바탕으로 한국어 위키 보완 내용과 복습 퀴즈 3문항을 작성하세요.',
@@ -145,8 +142,14 @@ export const POST: APIRoute = async ({ params, request }) => {
 		schema: finishSchema,
 		fallback: fixtures.fallback,
 		preferCache: sample,
+		// A recorded lecture needs more than the 8 s default to write up to 12 concepts and a quiz.
+		timeoutMs: sample ? undefined : 25_000,
 		validate: (value): value is GeneratedFinish => validateFinish(value, lectureTranscript),
 	});
+	// #39: never store the fixed sample wiki as the result of a recorded lecture.
+	if (!sample && source === 'fallback') {
+		return Response.json({ error: '위키를 업데이트하지 못했어요. 다시 시도해 주세요.' }, { status: 502, headers });
+	}
 
 	const updates = 'overviewEvidence' in data
 		? generatedDocuments(week, lecture?.title ?? (week === 1 ? '프로세스와 스레드' : 'CPU 스케줄링'),
