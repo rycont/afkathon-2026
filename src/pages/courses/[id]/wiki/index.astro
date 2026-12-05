@@ -1,0 +1,77 @@
+---
+// #19 코스 위키: 개념 목록 (주차별 등장 표시). D1 행이 예시 번들보다 우선한다.
+import Layout from '../../../../layouts/Layout.astro';
+import { formatKst, loadWiki } from '../../../../lib/wiki';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const wiki = await loadWiki(id);
+if (!wiki) return new Response(null, { status: 404 });
+
+const concepts = wiki.entries.filter((e) => e.path.startsWith('course/concepts/'));
+const lectures = wiki.entries.filter((e) => !e.path.startsWith('course/concepts/'));
+const weeks = [...new Set(concepts.map((e) => Math.min(...e.weeks, 99)))].sort((a, b) => a - b);
+---
+
+<Layout title={`${wiki.courseTitle} 코스 위키 · AI 스터디 파트너`}>
+	<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6" data-page="wiki">
+		<header class="flex flex-col gap-2">
+			<a href="/" class="text-sm text-muted-foreground underline underline-offset-2">← 처음으로</a>
+			<h1 class="text-2xl font-bold">{wiki.courseTitle} 코스 위키</h1>
+			<p class="text-muted-foreground">
+				강의가 끝날 때마다 AI가 정리한 개념이 쌓입니다. 내용이 틀렸다면 각 항목의 <strong>수정</strong> 버튼으로 바로 고칠 수 있습니다.
+			</p>
+		</header>
+
+		{weeks.map((w) => (
+			<section class="flex flex-col gap-3" data-testid={`wiki-week-${w}`}>
+				<h2 class="text-lg font-semibold">{w === 99 ? '기타 개념' : `${w}주차에 처음 등장한 개념`}</h2>
+				<ul class="flex flex-col gap-3">
+					{concepts
+						.filter((e) => Math.min(...e.weeks, 99) === w)
+						.map((e) => (
+							<li class="card" data-testid="wiki-item">
+								<section class="flex flex-col gap-2">
+									<div class="flex flex-wrap items-center gap-2">
+										<a href={`/courses/${id}/wiki/${e.slug}`} class="font-semibold underline underline-offset-2">
+											{e.title}
+										</a>
+										{e.weeks.map((n) => (
+											<span class="badge" data-variant="outline">{n}주차</span>
+										))}
+										{e.frontmatter.edited && <span class="badge" data-variant="secondary">직접 수정됨</span>}
+									</div>
+									{e.frontmatter.description && <p class="text-sm text-muted-foreground">{e.frontmatter.description}</p>}
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<span class="text-xs text-muted-foreground">
+											{e.frontmatter.edited
+												? `마지막 수정 ${formatKst(e.updatedAt)}`
+												: `AI 정리 ${formatKst(e.frontmatter.generated?.at)}`}
+										</span>
+										<a href={`/courses/${id}/wiki/${e.slug}?edit=1#edit`} class="btn" data-variant="outline" data-size="sm">수정</a>
+									</div>
+								</section>
+							</li>
+						))}
+				</ul>
+			</section>
+		))}
+
+		{lectures.length > 0 && (
+			<section class="flex flex-col gap-3">
+				<h2 class="text-lg font-semibold">강의 요약</h2>
+				<ul class="flex flex-col gap-3">
+					{lectures.map((e) => (
+						<li class="card" data-testid="wiki-item">
+							<section class="flex flex-wrap items-center justify-between gap-2">
+								<a href={`/courses/${id}/wiki/${e.slug}`} class="font-semibold underline underline-offset-2">{e.title}</a>
+								<a href={`/courses/${id}/wiki/${e.slug}?edit=1#edit`} class="btn" data-variant="outline" data-size="sm">수정</a>
+							</section>
+						</li>
+					))}
+				</ul>
+			</section>
+		)}
+	</main>
+</Layout>

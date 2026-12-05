@@ -1,0 +1,127 @@
+---
+// #19 코스 위키: 개념 상세 (정의, 등장 주차, 관련 개념 링크, 근거) + "수정" → textarea 저장.
+import Layout from '../../../../layouts/Layout.astro';
+import { formatKst, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
+
+export const prerender = false;
+
+const BODY_MAX = 20000;
+const id = Astro.params.id ?? '';
+const slug = Astro.params.slug ?? '';
+const wiki = await loadWiki(id);
+let entry = wiki?.entries.find((e) => e.slug === slug);
+if (!wiki || !entry) return new Response(null, { status: 404 });
+
+let error = '';
+if (Astro.request.method === 'POST') {
+	const form = await Astro.request.formData();
+	const body = String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim();
+	if (!body) error = '내용을 비워 둘 수 없습니다. 고친 내용을 입력해 주세요.';
+	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
+	else {
+		await saveEntry(id, entry, body);
+		return Astro.redirect(`/courses/${id}/wiki/${slug}?saved=1`, 303);
+	}
+}
+
+const saved = Astro.url.searchParams.get('saved') === '1';
+const editing = Astro.url.searchParams.get('edit') === '1' || !!error;
+const fm = entry.frontmatter;
+const { html, notes } = renderMarkdown(entry.body, id);
+const sources = new Map((fm.sources ?? []).map((s) => [s.id, s]));
+const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e.path));
+---
+
+<Layout title={`${entry.title} · ${wiki.courseTitle} 코스 위키`}>
+	<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6" data-page="wiki-detail">
+		<a href={`/courses/${id}/wiki`} class="text-sm text-muted-foreground underline underline-offset-2">← 코스 위키 목록</a>
+
+		<header class="flex flex-col gap-2">
+			<h1 class="text-2xl font-bold">{entry.title}</h1>
+			<div class="flex flex-wrap items-center gap-2">
+				{entry.weeks.map((n) => <span class="badge" data-variant="outline">{n}주차 등장</span>)}
+				{fm.tags?.includes('시험 강조') && <span class="badge" data-variant="destructive">시험 강조</span>}
+			</div>
+			{fm.description && <p class="text-muted-foreground">{fm.description}</p>}
+			<p class="text-xs text-muted-foreground" data-testid="wiki-edited-at">
+				{fm.edited
+					? `마지막 수정 ${formatKst(entry.updatedAt)} · 직접 수정한 내용`
+					: `AI 정리 ${formatKst(fm.generated?.at)} · 아직 수정한 적 없음`}
+			</p>
+		</header>
+
+		{saved && (
+			<div class="alert" role="status" data-testid="wiki-saved">
+				<h2>저장했습니다</h2>
+				<section>새로고침해도 고친 내용이 그대로 남습니다.</section>
+			</div>
+		)}
+
+		<article class="card" data-testid="wiki-body">
+			<section class="flex flex-col gap-2 leading-relaxed">
+				<Fragment set:html={html} />
+				<div class="pt-2">
+					<button type="button" class="btn" data-variant="outline" data-edit-toggle data-testid="wiki-edit-button">수정</button>
+				</div>
+			</section>
+		</article>
+
+		<form method="post" id="edit" class="card" data-edit-form hidden={!editing}>
+			<section class="flex flex-col gap-3">
+				<h2 class="font-semibold">내용 수정</h2>
+				<p class="text-sm text-muted-foreground">마크다운 그대로 고칠 수 있습니다. [^근거ID] 표시는 아래 근거 목록과 연결됩니다.</p>
+				{error && <p class="text-sm text-destructive" role="alert">{error}</p>}
+				<textarea
+					name="body"
+					class="textarea min-h-80 font-mono text-sm"
+					placeholder="개념 설명을 고쳐 쓰세요. 예: 문맥 교환은 현재 프로세스 상태를 PCB에 저장하고 다음 프로세스 상태를 복원하는 과정이다."
+					data-testid="wiki-edit-textarea">{entry.body}</textarea>
+				<div class="flex gap-2">
+					<button type="submit" class="btn" data-testid="wiki-save-button">저장</button>
+					<a href={`/courses/${id}/wiki/${slug}`} class="btn" data-variant="outline">취소</a>
+				</div>
+			</section>
+		</form>
+
+		{related.length > 0 && (
+			<section class="flex flex-col gap-2">
+				<h2 class="text-lg font-semibold">관련 개념</h2>
+				<ul class="flex flex-wrap gap-2">
+					{related.map((e) => (
+						<li><a href={`/courses/${id}/wiki/${e.slug}`} class="btn" data-variant="secondary" data-size="sm">{e.title}</a></li>
+					))}
+				</ul>
+			</section>
+		)}
+
+		{notes.length > 0 && (
+			<section class="flex flex-col gap-2" data-testid="wiki-evidence">
+				<h2 class="text-lg font-semibold">근거</h2>
+				<ol class="flex flex-col gap-1 text-sm">
+					{notes.map((n) => {
+						const src = sources.get(n.id);
+						return (
+							<li id={`src-${n.id}`}>
+								{src?.resource ? (
+									<a href={src.resource} class="underline underline-offset-2">{src.title ?? n.text}</a>
+								) : (
+									n.text
+								)}
+								{src?.title && src.title !== n.text && <span class="text-muted-foreground"> · {n.text}</span>}
+							</li>
+						);
+					})}
+				</ol>
+			</section>
+		)}
+	</main>
+	<script>
+		document.querySelector('[data-edit-toggle]')?.addEventListener('click', () => {
+			const form = document.querySelector<HTMLFormElement>('[data-edit-form]');
+			if (!form) return;
+			form.hidden = false;
+			form.querySelector('textarea')?.focus();
+			form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+	</script>
+</Layout>
