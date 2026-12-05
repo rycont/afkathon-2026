@@ -1,7 +1,15 @@
 import type { APIRoute } from 'astro';
 import { and, eq } from 'drizzle-orm';
 import { courses, db, feedback, lectures, notes } from '../../../../db';
-import { feedbackExampleNote, feedbackOptions, linkFeedback, parseFeedbackWeek, type FeedbackWeek, type LinkedFeedbackItem } from '../../../../lib/feedback';
+import {
+	feedbackExampleNote,
+	feedbackOptions,
+	linkFeedback,
+	parseFeedbackTranscript,
+	parseFeedbackWeek,
+	type FeedbackWeek,
+	type LinkedFeedbackItem,
+} from '../../../../lib/feedback';
 import { FEEDBACK_NOTE_MAX } from '../../../../lib/feedback-timing';
 import { gemini } from '../../../../lib/gemini-env';
 
@@ -60,9 +68,13 @@ export const POST: APIRoute = async ({ params, request }) => {
 	}
 
 	const sample = 'sample' in body && body.sample === true;
-	const { data, source } = await gemini(feedbackOptions(week, note, sample));
-	const items = linkFeedback(data.items, week, source === 'fallback');
+	const transcript = sample ? undefined : parseFeedbackTranscript('transcript' in body ? body.transcript : []);
+	if (!sample && !transcript) return json({ error: '강의 전사를 읽을 수 없어요.' }, 400);
+
+	const { data, source } = await gemini(feedbackOptions(week, note, sample, transcript));
+	const cached = source === 'fallback';
+	const items = linkFeedback(data.items, week, cached, cached ? undefined : transcript);
 	await saveFeedback(week, note, items);
-	const exampleNote = source === 'fallback' ? feedbackExampleNote(week) : undefined;
+	const exampleNote = cached ? feedbackExampleNote(week) : undefined;
 	return json({ data: { items, exampleNote }, source });
 };

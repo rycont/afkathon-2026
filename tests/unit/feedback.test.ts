@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { feedbackOptions, linkFeedback } from '../../src/lib/feedback.ts';
+import { feedbackOptions, linkFeedback, parseFeedbackTranscript } from '../../src/lib/feedback.ts';
 import { nextAutomaticFeedbackAt } from '../../src/lib/feedback-timing.ts';
 import { generateJson } from '../../src/lib/gemini.ts';
 
@@ -73,16 +73,23 @@ test('sample mode sends the typed note and uses a successful Gemini response', a
 	assert.deepEqual(result.data, { items: [] });
 });
 
-test('live feedback rejects unsupported kinds, wrong timestamps and fabricated quotes', () => {
-	const options = feedbackOptions(1, '문맥 교환: PCB에 저장하고 복원', false);
+test('live feedback uses rendered chunk indexes, text, and start timestamps', () => {
+	const transcript = [{ index: 7, slide: 5, range: '03:16–03:46', text: '문맥 교환에 비용이 들어요.' }];
+	const options = feedbackOptions(1, '문맥 교환: PCB에 저장하고 복원', false, transcript);
+	assert.match(JSON.stringify(options.parts), /문맥 교환에 비용이 들어요/);
+	assert.doesNotMatch(JSON.stringify(options.parts), /운영체제 1주차 수업을 시작하겠습니다/);
 	const item = {
-		type: 'missed',
+		type: 'missed' as const,
 		title: '문맥 교환 비용',
 		message: '문맥 교환이 잦으면 오버헤드가 커집니다.',
-		evidence: [{ slide: 5, t: '00:54', quote: '문맥 교환은 순수한 오버헤드입니다' }],
+		evidence: [{ slide: 5, t: '03:16', chunkIndex: 7, quote: '문맥 교환에 비용이 들어요' }],
 	};
 	assert.equal(options.validate?.({ items: [item] }), true);
+	assert.deepEqual(linkFeedback([item], 1, false, transcript)[0].evidence, item.evidence);
 	assert.equal(options.validate?.({ items: [{ ...item, type: 'summary' }] }), false);
 	assert.equal(options.validate?.({ items: [{ ...item, evidence: [{ ...item.evidence[0], t: '00:59' }] }] }), false);
-	assert.equal(options.validate?.({ items: [{ ...item, evidence: [{ ...item.evidence[0], quote: '실행 속도가 빨라집니다' }] }] }), false);
+	assert.equal(options.validate?.({ items: [{ ...item, evidence: [{ ...item.evidence[0], chunkIndex: 1 }] }] }), false);
+	assert.equal(options.validate?.({ items: [{ ...item, evidence: [{ ...item.evidence[0], quote: '문맥 교환은 순수한 오버헤드입니다' }] }] }), false);
+	assert.equal(parseFeedbackTranscript([...transcript, ...transcript]), undefined);
+	assert.deepEqual(parseFeedbackTranscript(transcript), transcript);
 });

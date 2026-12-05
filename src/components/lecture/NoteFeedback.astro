@@ -68,10 +68,24 @@ const { week, sample } = Astro.props;
 
 <script>
 	import { nextAutomaticFeedbackAt } from '../../lib/feedback-timing';
-	import type { FeedbackResponse } from '../../lib/feedback';
+	import type { FeedbackResponse, FeedbackTranscriptChunk } from '../../lib/feedback';
 
 	const labels = { missed: '놓친 핵심', misconception: '오개념', connection: '연결' } as const;
 	const variants = { missed: 'secondary', misconception: 'destructive', connection: 'outline' } as const;
+
+	function readLectureTranscript(): FeedbackTranscriptChunk[] {
+		const transcript: FeedbackTranscriptChunk[] = [];
+		for (const element of document.querySelectorAll<HTMLElement>('[id^="chunk-"]')) {
+			const index = element.id.match(/^chunk-(\d+)$/)?.[1];
+			const text = element.querySelector('[data-chunk-text]')?.textContent?.trim();
+			const range = element.querySelector('[data-range]')?.textContent?.trim();
+			const slide = Number(element.dataset.chunkSlide);
+			if (index !== undefined && text && range && slide > 0) {
+				transcript.push({ index: Number(index), slide, range, text });
+			}
+		}
+		return transcript;
+	}
 
 	for (const section of document.querySelectorAll<HTMLElement>('[data-component="NoteFeedback"]')) {
 		const form = section.querySelector('form')!;
@@ -99,7 +113,7 @@ const { week, sample } = Astro.props;
 			status.hidden = !message;
 		}
 
-		function renderFeedback(items: FeedbackResponse['data']['items']) {
+		function renderFeedback(items: FeedbackResponse['data']['items'], workedExample: boolean) {
 			results.replaceChildren();
 			results.hidden = items.length === 0;
 			for (const item of items) {
@@ -127,7 +141,10 @@ const { week, sample } = Astro.props;
 				for (const citation of item.evidence) {
 					const row = citationTemplate.content.cloneNode(true) as DocumentFragment;
 					const otherWeek = citation.week !== undefined && citation.week !== week;
-					const lecturePath = otherWeek ? `/lecture/${citation.week}${sample ? '?sample=1' : ''}` : '';
+					const sampleEvidence = sample || workedExample;
+					const lecturePath = otherWeek || sampleEvidence !== sample
+						? `/lecture/${citation.week ?? week}${sampleEvidence ? '?sample=1' : ''}`
+						: '';
 					const slide = row.querySelector<HTMLAnchorElement>('[data-slide]')!;
 					slide.href = `${lecturePath}#slide-${citation.slide}`;
 					slide.textContent = `${otherWeek ? `${citation.week}주차 · ` : ''}슬라이드 ${citation.slide}`;
@@ -176,13 +193,13 @@ const { week, sample } = Astro.props;
 				const response = await fetch(`/api/lectures/${week}/feedback`, {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ note, sample }),
+					body: JSON.stringify({ note, sample, transcript: sample ? undefined : readLectureTranscript() }),
 				});
 				if (!response.ok) throw new Error('Feedback request failed');
 				const { data }: FeedbackResponse = await response.json();
 				lastReviewed = note;
 				if (noteInput.value.trim() === note) changedAt = undefined;
-				renderFeedback(data.items);
+				renderFeedback(data.items, !!data.exampleNote);
 				exampleNote.textContent = data.exampleNote ?? '';
 				example.hidden = !data.exampleNote;
 				showStatus(data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');

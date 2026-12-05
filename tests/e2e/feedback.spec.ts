@@ -73,6 +73,31 @@ test('clicking a button below the note does not request feedback on blur', async
 	expect(calls).toEqual([]);
 });
 
+test('live notes send the rendered transcript and link fallback evidence to the sample lecture', async ({ page }) => {
+	await page.goto('/lecture/1');
+	const section = page.locator('[data-component="NoteFeedback"]');
+	await section.evaluate((element) => {
+		element.insertAdjacentHTML('beforebegin', `
+			<ol>
+				<li id="chunk-7" data-chunk-slide="5">
+					<span data-range>03:16–03:46</span>
+					<p data-chunk-text>문맥 교환에 비용이 들어요.</p>
+				</li>
+			</ol>
+		`);
+	});
+	const note = '문맥 교환이 성능에 영향을 준다.';
+	await page.getByPlaceholder(placeholder).fill(note);
+	const request = page.waitForRequest((request) => new URL(request.url()).pathname === path);
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+	expect((await request).postDataJSON()).toEqual({
+		note,
+		sample: false,
+		transcript: [{ index: 7, slide: 5, range: '03:16–03:46', text: '문맥 교환에 비용이 들어요.' }],
+	});
+	await expect(section.getByRole('link', { name: '전사 00:44' })).toHaveAttribute('href', '/lecture/1?sample=1#chunk-1');
+});
+
 test('automatic feedback waits 90 seconds and only requests changed notes', async ({ page }) => {
 	await page.clock.install();
 	const section = await openSample(page);
