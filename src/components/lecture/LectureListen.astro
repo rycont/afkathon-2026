@@ -283,6 +283,12 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 					'마이크를 시작할 수 없어요. 연결을 확인하고 다시 시도해 주세요.');
 			}
 		});
+		// Leaving mid-recording (e.g. a feedback evidence link to another week) would drop the last chunk (#43).
+		window.addEventListener('beforeunload', (event) => {
+			if (!stop) return;
+			event.preventDefault();
+			event.returnValue = '';
+		});
 		window.addEventListener('pagehide', () => { void stop?.(); });
 	}
 </script>
