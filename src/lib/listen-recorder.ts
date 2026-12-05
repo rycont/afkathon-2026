@@ -32,7 +32,7 @@ async function toWav(recording: Blob): Promise<Blob> {
 
 export function recordLecture(
 	stream: MediaStream,
-	upload: (index: number, end: number, audio: Blob) => Promise<void>,
+	onChunk: (index: number, end: number, audio: () => Promise<Blob>) => void,
 	onError: (error: unknown) => void,
 ) {
 	const active = new Map<MediaRecorder, () => void>();
@@ -41,14 +41,12 @@ export function recordLecture(
 	let stopped = false;
 	let failed = false;
 	let lastEnd = 0;
-	let queue = Promise.resolve();
 
 	const stop = () => {
 		stopped = true;
 		window.clearTimeout(nextStart);
 		for (const finish of active.values()) finish();
 		for (const track of stream.getTracks()) track.stop();
-		return queue;
 	};
 
 	const fail = (error: unknown) => {
@@ -83,12 +81,11 @@ export function recordLecture(
 			// there is no new audio to transcribe.
 			if (failed || end <= Math.max(start, lastEnd)) return;
 			lastEnd = end;
-			queue = queue.then(async () => {
+			onChunk(index, end, async () => {
 				const blob = await recording;
 				if (!blob.size) throw new Error('녹음된 음성이 없습니다.');
-				await upload(index, end, await toWav(blob));
+				return toWav(blob);
 			});
-			void queue.catch(fail);
 		};
 
 		recorder.addEventListener('dataavailable', ({ data }) => parts.push(data));

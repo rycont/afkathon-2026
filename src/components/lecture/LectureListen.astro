@@ -99,8 +99,9 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 </section>
 
 <script>
-	import { chunkRange, type ListenChunk } from '../../lib/listen';
+	import { CHUNK_STEP_SECONDS, chunkRange, type ListenChunk } from '../../lib/listen';
 	import { recordLecture } from '../../lib/listen-recorder';
+	import { retryChunkUpload } from '../../lib/listen-retry';
 	import type { RecordingRun } from '../../lib/listen-store';
 
 	const root = document.querySelector<HTMLElement>('#lecture-listen')!;
@@ -166,7 +167,8 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 		const endpoint = `/api/lectures/${root.dataset.week}/chunks`;
 		let stop: ReturnType<typeof recordLecture> | undefined;
 		let run: RecordingRun;
-		let failed = false;
+		let queue = Promise.resolve();
+		let failedChunks = 0;
 		let allSaved = true;
 		let previous = '';
 
@@ -177,42 +179,56 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			button.disabled = false;
 		}
 
-		async function upload(index: number, end: number, audio: Blob) {
-			const form = new FormData();
-			form.set('chunk_index', String(run.baseIndex + index));
-			form.set('base_index', String(run.baseIndex));
-			if (run.runStartedAt !== null) form.set('run_started_at', String(run.runStartedAt));
-			form.set('end', String(end));
-			form.set('audio', audio, 'lecture.wav');
-			form.set('previous', previous);
-			const response = await fetch(endpoint, {
-				method: 'POST',
-				body: form,
-				signal: AbortSignal.timeout(20_000),
-			});
-			if (!response.ok) throw new Error('전사 요청 실패');
-			const { data, saved } = await response.json() as { data: ListenChunk; saved: boolean };
-			previous = data.text;
-			allSaved &&= saved;
-
+		function queueChunk(offset: number, end: number, audio: () => Promise<Blob>) {
+			const index = run.baseIndex + offset;
 			const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-			item.id = `chunk-${data.index}`;
-			item.dataset.chunkSlide = String(data.slide);
-			item.querySelector('[data-range]')!.textContent = chunkRange(data.start, data.end);
-			item.querySelector('[data-chunk-text]')!.textContent = data.text || '이 구간에서 말소리가 들리지 않았어요.';
+			item.id = `chunk-${index}`;
+			item.querySelector('[data-range]')!.textContent = chunkRange(offset * CHUNK_STEP_SECONDS, end);
+			const text = item.querySelector('[data-chunk-text]')!;
+			text.textContent = '전사를 기다리고 있어요.';
 			const link = item.querySelector<HTMLAnchorElement>('[data-chunk-link]')!;
-			link.href = `#slide-${data.slide}`;
-			link.textContent = `${data.slide}번 슬라이드`;
 			transcript.appendChild(item);
-			showSlide(data.slide);
+
+			queue = queue.then(async () => {
+				text.textContent = '이 구간을 전사하고 있어요.';
+				const form = new FormData();
+				form.set('chunk_index', String(index));
+				form.set('base_index', String(run.baseIndex));
+				if (run.runStartedAt !== null) form.set('run_started_at', String(run.runStartedAt));
+				form.set('end', String(end));
+				form.set('audio', await audio(), 'lecture.wav');
+				form.set('previous', previous);
+				const response = await retryChunkUpload(() => fetch(endpoint, {
+					method: 'POST',
+					body: form,
+					signal: AbortSignal.timeout(20_000),
+				}), () => { text.textContent = '전사를 다시 요청하고 있어요.'; });
+				if (!response.ok) throw new Error('전사 요청 실패');
+				const { data, saved } = await response.json() as { data: ListenChunk; saved: boolean };
+				previous = data.text;
+				allSaved &&= saved;
+				item.dataset.chunkSlide = String(data.slide);
+				text.textContent = data.text || '이 구간에서 말소리가 들리지 않았어요.';
+				link.href = `#slide-${data.slide}`;
+				link.textContent = `${data.slide}번 슬라이드`;
+				showSlide(data.slide);
+			}).catch(() => {
+				previous = '';
+				failedChunks++;
+				text.textContent = '이 구간을 전사하지 못했어요.';
+			});
 		}
 
 		button.addEventListener('click', async () => {
 			button.disabled = true;
 			if (stop) {
 				status.textContent = '마지막 녹음 구간을 전사하고 있어요.';
-				await stop().catch(() => {});
-				if (!failed) finish(allSaved ? '녹음이 끝났어요.' : '녹음이 끝났어요. 저장하지 못한 전사는 이 화면에서 확인할 수 있어요.');
+				stop();
+				await queue;
+				const messages = ['녹음이 끝났어요.'];
+				if (failedChunks) messages.push(`${failedChunks}개 구간을 전사하지 못했어요.`);
+				if (!allSaved) messages.push('저장하지 못한 전사는 이 화면에서 확인할 수 있어요.');
+				finish(messages.join(' '));
 				return;
 			}
 			if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -228,10 +244,11 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 				run = await response.json() as RecordingRun;
 				previous = '';
 				allSaved = true;
-				failed = false;
-				stop = recordLecture(stream, upload, () => {
-					failed = true;
-					finish('녹음 또는 전사가 중단되었어요. 잠시 후 다시 시도해 주세요.');
+				failedChunks = 0;
+				queue = Promise.resolve();
+				stop = recordLecture(stream, queueChunk, () => {
+					button.disabled = true;
+					void queue.then(() => finish('마이크 녹음이 중단되었어요. 잠시 후 다시 시도해 주세요.'));
 				});
 				transcript.replaceChildren();
 				showSlide(1);
@@ -245,6 +262,6 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 					'마이크를 시작할 수 없어요. 연결을 확인하고 다시 시도해 주세요.');
 			}
 		});
-		window.addEventListener('pagehide', () => { if (stop) void stop().catch(() => {}); });
+		window.addEventListener('pagehide', () => stop?.());
 	}
 </script>
