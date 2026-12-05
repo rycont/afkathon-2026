@@ -6,6 +6,7 @@ import FinishClass from '../../components/lecture/FinishClass.astro';
 import LectureListen from '../../components/lecture/LectureListen.astro';
 import NoteFeedback from '../../components/lecture/NoteFeedback.astro';
 import SlidePreview from '../../components/lecture/SlidePreview.astro';
+import WeekConnections from '../../components/lecture/WeekConnections.astro';
 import Layout from '../../layouts/Layout.astro';
 
 export const prerender = false;
@@ -15,14 +16,31 @@ const week = Number(Astro.params.week);
 if (!SAMPLE_WEEKS.includes(week)) return new Response(null, { status: 404 });
 
 const sample = Astro.url.searchParams.get('sample') === '1';
+const sampleQuery = sample ? '?sample=1' : '';
 ---
 
 <Layout title={`운영체제 ${week}주차 · AI 스터디 파트너`}>
+	<nav class="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 pt-4 text-sm" aria-label="주차 이동">
+		<span class="text-muted-foreground">운영체제</span>
+		{SAMPLE_WEEKS.map((sampleWeek) => (
+			<a
+				class="btn"
+				data-variant={sampleWeek === week ? 'secondary' : 'outline'}
+				data-size="sm"
+				href={`/lecture/${sampleWeek}${sampleQuery}`}
+				aria-current={sampleWeek === week ? 'page' : undefined}
+				data-testid={`week-nav-${sampleWeek}`}
+			>
+				{sampleWeek}주차
+			</a>
+		))}
+	</nav>
 	<main class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
 		<!-- Order matters: core-flow buttons must stay early in the DOM (first 60 interactive elements). -->
 		<LectureListen week={week} sample={sample} />
 		<NoteFeedback week={week} sample={sample} />
 		<FinishClass week={week} sample={sample} />
+		<WeekConnections week={week} sample={sample} />
 		<SlidePreview week={week} sample={sample} />
 	</main>
 </Layout>

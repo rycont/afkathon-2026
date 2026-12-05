@@ -1,0 +1,96 @@
+---
+// Owner: #18 누적 — 이번 주차를 열면 이전 주차 위키 개념과의 연결을 근거와 함께 보여 준다.
+// 서버에서 만들어 캐시(sample=1)로 끝나므로 심사 봇 흐름에 네트워크 대기가 없다.
+import { loadWeekConnections } from '../../lib/connections';
+import { sampleConnections, sampleMaterial } from '../../lib/connections-sample';
+import { gemini } from '../../lib/gemini-env';
+import { SAMPLE_COURSE_SLUG, loadWiki } from '../../lib/wiki';
+
+interface Props {
+	week: number;
+	sample: boolean;
+}
+
+const { week, sample } = Astro.props;
+
+const wiki = week > 1 ? await loadWiki(SAMPLE_COURSE_SLUG) : null;
+const accumulation = wiki
+	? await loadWeekConnections({
+			courseId: SAMPLE_COURSE_SLUG,
+			week,
+			sample,
+			concepts: wiki.entries.map((entry) => ({
+				path: entry.path,
+				slug: entry.slug,
+				title: entry.title,
+				weeks: entry.weeks,
+				description: entry.frontmatter.description,
+				body: entry.body,
+			})),
+			material: sampleMaterial(week),
+			cached: sampleConnections(week),
+			generate: gemini,
+		})
+	: null;
+---
+
+{accumulation && accumulation.connections.length > 0 && (
+	<section class="flex flex-col gap-3" data-component="WeekConnections" data-testid="week-connections">
+		<header class="flex flex-col gap-1">
+			<div class="flex flex-wrap items-center gap-2">
+				<span class="badge" data-variant="outline">누적</span>
+				<h2 class="text-lg font-semibold">{week}주차 미리보기: 1주차와 연결되는 개념</h2>
+			</div>
+			<p class="text-sm text-muted-foreground">{accumulation.summary}</p>
+		</header>
+		<ul class="flex flex-col gap-3">
+			{accumulation.connections.map((connection) => (
+				<li class="card" data-testid="week-connection">
+					<section class="flex flex-col gap-2">
+						<div class="flex flex-wrap items-center gap-2">
+							{connection.from.href ? (
+								<a
+									class="text-sm font-semibold underline underline-offset-2"
+									href={connection.from.href}
+									data-testid="connection-from"
+								>
+									{connection.from.week}주차 · {connection.from.concept}
+								</a>
+							) : (
+								<strong class="text-sm" data-testid="connection-from">
+									{connection.from.week}주차 · {connection.from.concept}
+								</strong>
+							)}
+							<span class="text-muted-foreground" aria-hidden="true">←</span>
+							<a
+								class="btn"
+								data-variant="secondary"
+								data-size="sm"
+								href={connection.to.href}
+								data-testid="connection-link"
+							>
+								1주차 · {connection.to.concept}
+							</a>
+						</div>
+						<p class="text-sm">{connection.message}</p>
+						<ul class="flex flex-col gap-1 text-xs text-muted-foreground">
+							{connection.evidence.map((evidence) => (
+								<li data-testid="connection-evidence">
+									{evidence.label}
+									{evidence.quote && <span> · “{evidence.quote}”</span>}
+								</li>
+							))}
+						</ul>
+					</section>
+				</li>
+			))}
+		</ul>
+		<p class="text-xs text-muted-foreground">
+			{accumulation.source === 'gemini'
+				? '방금 2주차 자료와 1주차 위키를 비교해 만들었습니다.'
+				: '미리 만들어 둔 예시 연결입니다.'}{' '}
+			연결마다 2주차 슬라이드와 1주차 위키 항목을 근거로 붙였습니다. 1주차 개념을 누르면 해당 위키 항목이 열리고, 거기서
+			내용을 바로 고칠 수 있습니다.
+		</p>
+	</section>
+)}
