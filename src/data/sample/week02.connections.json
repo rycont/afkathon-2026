@@ -1,13 +1,13 @@
 {
   "week": 2,
   "step": "connections",
-  "summary": "2주차 CPU 스케줄링은 1주차의 프로세스 상태 · PCB · 문맥 교환 위에서 동작합니다. 1주차 개념 3개가 2주차에 다시 등장했습니다.",
+  "summary": "2주차 CPU 스케줄링은 1주차의 프로세스 상태 · PCB · 문맥 교환 위에서 동작합니다.",
   "connections": [
     {
       "id": "ready-queue-process-state",
       "from": { "week": 2, "concept": "CPU 스케줄러", "path": "course/concepts/cpu-scheduler.md" },
       "to": { "week": 1, "concept": "프로세스 상태", "path": "course/concepts/process-state.md" },
-      "message": "스케줄러가 고르는 대상은 1주차의 준비(ready) 상태 프로세스입니다. 선점은 1주차에서 배운 \"실행 → 준비\" 전이와 같습니다.",
+      "message": "스케줄러는 1주차의 준비(ready) 상태 프로세스 중에서 고릅니다. 선점은 \"실행 → 준비\" 전이입니다.",
       "evidence": [
         { "week": 2, "slide": 2, "t": "00:12", "quote": "준비 큐에 있는 프로세스 중 하나를 골라 CPU를 할당합니다" },
         { "week": 1, "slide": 3, "t": "00:19", "quote": "프로세스는 생성, 준비, 실행, 대기, 종료 상태를 오갑니다" }
@@ -17,7 +17,7 @@
       "id": "dispatcher-context-switch",
       "from": { "week": 2, "concept": "선점 스케줄링과 디스패처", "path": "course/concepts/preemptive-scheduling.md" },
       "to": { "week": 1, "concept": "문맥 교환", "path": "course/concepts/context-switch.md" },
-      "message": "디스패처가 하는 일이 바로 1주차의 문맥 교환입니다. 문맥 교환은 순수한 오버헤드이므로 디스패치 지연은 짧을수록 좋습니다.",
+      "message": "디스패처가 하는 일이 1주차의 문맥 교환입니다. 그래서 디스패치 지연은 짧을수록 좋습니다.",
       "evidence": [
         { "week": 2, "slide": 3, "t": "00:29", "quote": "디스패처가 지난주에 배운 문맥 교환을 수행합니다" },
         { "week": 1, "slide": 5, "t": "00:54", "quote": "문맥 교환은 순수한 오버헤드입니다" }
@@ -27,7 +27,7 @@
       "id": "round-robin-context-switch",
       "from": { "week": 2, "concept": "라운드 로빈", "path": "course/concepts/round-robin.md" },
       "to": { "week": 1, "concept": "문맥 교환", "path": "course/concepts/context-switch.md" },
-      "message": "퀀텀이 너무 작으면 오버헤드가 커지는 이유는 퀀텀마다 1주차의 문맥 교환이 일어나기 때문입니다.",
+      "message": "퀀텀마다 1주차의 문맥 교환이 일어나므로, 퀀텀이 너무 작으면 오버헤드가 커집니다.",
       "evidence": [
         { "week": 2, "slide": 6, "t": "01:04", "quote": "퀀텀이 너무 작으면 문맥 교환 오버헤드가 커집니다" },
         { "week": 1, "slide": 5, "t": "00:54", "quote": "이 시간 동안 CPU는 유용한 일을 하지 못하므로" }
@@ -37,7 +37,7 @@
       "id": "ready-queue-pcb",
       "from": { "week": 2, "concept": "CPU 스케줄러", "path": "course/concepts/cpu-scheduler.md" },
       "to": { "week": 1, "concept": "프로세스 제어 블록(PCB)", "path": "course/concepts/pcb.md" },
-      "message": "준비 큐의 각 항목은 1주차의 PCB를 가리킵니다. 스케줄러는 PCB의 스케줄링 정보(우선순위 등)를 보고 다음 프로세스를 고릅니다.",
+      "message": "준비 큐의 각 항목은 1주차의 PCB를 가리킵니다. 스케줄러는 PCB의 우선순위 등을 보고 다음 프로세스를 고릅니다.",
       "evidence": [
         { "week": 2, "slide": 2, "quote": "준비 큐의 각 항목은 프로세스의 PCB를 가리킨다" },
         { "week": 1, "slide": 4, "quote": "CPU 스케줄링 정보: 우선순위, 스케줄링 큐 포인터" }
