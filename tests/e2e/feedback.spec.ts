@@ -186,3 +186,20 @@ test('automatic feedback waits 90 seconds and only requests changed notes', asyn
 	await page.clock.runFor(90_000);
 	expect(calls).toHaveLength(2);
 });
+
+test('feedback results open with a type summary and the misconception card first', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	const section = await openSample(page);
+	await section.getByRole('button', { name: '예시 필기 불러오기' }).click();
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+	await expect(section.getByRole('status')).toHaveText('오개념 1 · 놓친 핵심 2 · 연결 1');
+	const cards = section.getByRole('article');
+	await expect(cards.first().getByText('오개념', { exact: true })).toBeVisible();
+	await expect(cards.last().getByText('연결', { exact: true })).toBeVisible();
+	if (process.env.FEEDBACK_SCREENSHOTS === '1') {
+		await section.screenshot({ path: 'docs/screenshots/feedback-kinds.png' });
+		await page.setViewportSize({ width: 390, height: 844 });
+		await section.screenshot({ path: 'docs/screenshots/feedback-kinds-mobile.png' });
+	}
+	expect(errors).toEqual([]);
+});

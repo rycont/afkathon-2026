@@ -52,16 +52,16 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 	</template>
 
 	<template data-feedback-item>
-		<article class="card min-w-0 gap-3 py-4 wrap-break-word">
+		<article class="card min-w-0 gap-3 border-s-4 py-4 wrap-break-word text-pretty">
 			<header>
 				<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-					<span class="badge" data-kind></span>
+					<span class="badge"><span class="inline-flex" data-icon aria-hidden="true"></span><span data-kind></span></span>
 					<button type="button" class="btn btn-sm" data-variant="ghost" data-dismiss>숨기기</button>
 				</div>
-				<h3 class="font-semibold" data-title></h3>
+				<h3 class="text-base leading-snug font-semibold" data-title></h3>
 			</header>
 			<section class="space-y-3 text-sm">
-				<p data-message></p>
+				<p class="leading-relaxed" data-message></p>
 				<ul class="space-y-3" aria-label="근거" data-evidence></ul>
 			</section>
 		</article>
@@ -84,6 +84,14 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 
 	const labels = { missed: '놓친 핵심', misconception: '오개념', connection: '연결' } as const;
 	const variants = { missed: 'secondary', misconception: 'destructive', connection: 'outline' } as const;
+	const borders = { missed: 'border-s-muted-foreground', misconception: 'border-s-destructive', connection: 'border-s-primary' } as const;
+	const svg = (path: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+	const icons = {
+		misconception: svg('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>'),
+		missed: svg('<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>'),
+		connection: svg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+	} as const;
+	const order = ['misconception', 'missed', 'connection'] as const;
 
 	function readLectureTranscript(): FeedbackTranscriptChunk[] {
 		const transcript: FeedbackTranscriptChunk[] = [];
@@ -128,19 +136,30 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			status.hidden = !message;
 		}
 
+		// "오개념 1 · 놓친 핵심 2 · 연결 1" for the cards still shown.
+		function summarize() {
+			const types = [...results.querySelectorAll<HTMLElement>('article[data-type]')].map((card) => card.dataset.type);
+			return order.filter((type) => types.includes(type))
+				.map((type) => `${labels[type]} ${types.filter((t) => t === type).length}`).join(' · ');
+		}
+
 		// Cached feedback cites the sample lecture, so its evidence links point there.
 		function renderFeedback(items: FeedbackResponse['data']['items'], cached: boolean) {
 			results.replaceChildren();
 			results.hidden = items.length === 0;
-			for (const item of items) {
+			const sorted = [...items].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+			for (const item of sorted) {
 				const card = itemTemplate.content.cloneNode(true) as DocumentFragment;
 				const badge = card.querySelector<HTMLElement>('[data-kind]')!;
 				badge.textContent = labels[item.type];
 				badge.dataset.variant = variants[item.type];
 				card.querySelector('[data-title]')!.textContent = item.title;
 				card.querySelector('[data-message]')!.textContent = item.message;
+				card.querySelector('[data-icon]')!.innerHTML = icons[item.type];
 
 				const article = card.querySelector('article')!;
+				article.dataset.type = item.type;
+				article.classList.add(borders[item.type]);
 				const dismiss = card.querySelector<HTMLButtonElement>('[data-dismiss]')!;
 				dismiss.addEventListener('click', () => {
 					const next = article.nextElementSibling ?? article.previousElementSibling;
@@ -150,6 +169,8 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 						results.hidden = true;
 						example.hidden = true;
 						showStatus('모든 피드백을 숨겼어요.');
+					} else {
+						showStatus(summarize());
 					}
 				});
 
@@ -235,6 +256,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 					button.addEventListener('click', () => {
 						example.hidden = false;
 						renderFeedback(data.items, true);
+						showStatus(summarize());
 						example.tabIndex = -1;
 						example.focus();
 						exampleAction.hidden = true;
@@ -246,7 +268,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				}
 				lastReviewed = note;
 				renderFeedback(data.items, source === 'fallback');
-				showStatus(data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');
+				showStatus(data.items.length ? summarize() : '지금 필기에 추가할 피드백이 없어요.');
 			} catch {
 				showStatus('');
 				error.textContent = '피드백을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
