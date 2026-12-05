@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { isOkfDocumentPath, mergeOkf, mergeOkfChange, parseOkf, removedBlockKeys, serializeOkf } from '../../src/lib/okf.ts';
+import { isOkfDocumentPath, mergeOkf, mergeOkfChange, overlayOkfFiles, parseOkf, removedBlockKeys, serializeOkf } from '../../src/lib/okf.ts';
 
 const contextSwitch = 'course/concepts/context-switch.md';
 
@@ -123,4 +123,15 @@ test('a block the user deleted or rewrote in the editor is not merged back in (#
 	const later = mergeOkf(saved, { ...original, body: '## 2주차에 다시 등장\n\n스케줄러가 PCB를 큐에 넣는다.' });
 	assert.match(later.body, /2주차에 다시 등장/);
 	assert.doesNotMatch(later.body, /저장하는 정보/);
+});
+
+test('the OKF export keeps bundled entries when only some documents are stored (#37)', () => {
+	const sample = ['course/concepts/index.md', 'course/concepts/pcb.md', 'course/concepts/thread.md', 'course/lectures/week01.md']
+		.map((path) => ({ path, content: `bundled ${path}` }));
+	const edited = { path: 'course/concepts/pcb.md', content: 'edited pcb' };
+	assert.deepEqual(overlayOkfFiles(sample, [edited]), [
+		edited,
+		{ path: 'course/concepts/thread.md', content: 'bundled course/concepts/thread.md' },
+		{ path: 'course/lectures/week01.md', content: 'bundled course/lectures/week01.md' },
+	]);
 });

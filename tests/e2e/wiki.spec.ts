@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // #19 과목 위키: 예시 데이터로 목록·상세가 보이고, 수정한 내용이 새로고침 후에도 유지된다.
@@ -26,6 +27,15 @@ test('course wiki: list, detail, edit persists across reload', async ({ page }) 
 	await expect(page.getByTestId('wiki-body')).toContainText(marker);
 	await expect(page.getByTestId('wiki-edited-at')).toContainText('마지막 수정');
 	expect(errors).toEqual([]);
+
+	// #37 The OKF export carries the edit alongside every bundled entry, like the wiki pages.
+	const response = await page.request.get('/api/courses/os/okf');
+	const { files } = await response.json() as { files: { path: string; content: string }[] };
+	expect(files.find(({ path }) => path === 'course/concepts/pcb.md')?.content).toContain(marker);
+	const bundle = new URL('../../src/data/sample/wiki/after-week01/course/concepts/', import.meta.url);
+	for (const name of readdirSync(bundle).filter((file) => file !== 'index.md')) {
+		expect(files.map(({ path }) => path)).toContain(`course/concepts/${name}`);
+	}
 });
 
 // #36 다른 탭의 저장(또는 수업 종료 병합)을 덮어쓰지 않고, 목록 설명이 고친 본문을 따른다.

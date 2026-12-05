@@ -75,6 +75,13 @@ export function serializeOkf({ path, frontmatter, body }: OkfDocument): OkfFile 
 	return { path, content: `---\n${yaml}\n---\n${body}` };
 }
 
+/** Stored documents over the bundled sample, per path (the wiki pages use the same rule). */
+export function overlayOkfFiles(sample: OkfFile[], stored: OkfFile[]): OkfFile[] {
+	const files = new Map(sample.filter(({ path }) => isOkfDocumentPath(path)).map((file) => [file.path, file]));
+	for (const file of stored) files.set(file.path, file);
+	return [...files.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+
 function asList(value: unknown): unknown[] {
 	return Array.isArray(value) ? value : [];
 }
