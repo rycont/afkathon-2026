@@ -75,10 +75,12 @@ const { week, sample } = Astro.props;
 				<h4 class="text-sm font-semibold" data-question></h4>
 			</header>
 			<section class="flex-1">
-				<ol class="list-decimal space-y-1 pl-5 text-sm" data-choices></ol>
+				<!-- #59: choices are buttons; picking one grades it and opens the answer with its evidence. -->
+				<ol class="space-y-1.5 text-sm" aria-label="보기" data-choices></ol>
+				<p class="mt-2 text-sm font-semibold" role="status" data-verdict hidden></p>
 			</section>
 			<footer class="block">
-				<button type="button" class="btn" data-size="sm" data-variant="secondary" aria-expanded="false">
+				<button type="button" class="btn" data-size="sm" data-variant="secondary" aria-expanded="false" data-answer-toggle>
 					정답과 근거 보기
 				</button>
 				<div class="mt-3 space-y-2 border-t pt-3 text-sm" data-answer hidden>
@@ -160,23 +162,45 @@ const { week, sample } = Astro.props;
 			questions.replaceChildren(...data.questions.map((quiz, index) => {
 				const row = quizTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
 				row.querySelector('[data-question]')!.textContent = `${index + 1}. ${quiz.question}`;
-				const choices = row.querySelector('[data-choices]')!;
-				for (const choice of quiz.choices) {
-					const item = document.createElement('li');
-					item.textContent = choice;
-					choices.appendChild(item);
-				}
 				const answer = row.querySelector<HTMLElement>('[data-answer]')!;
-				const toggle = row.querySelector('button')!;
+				const toggle = row.querySelector<HTMLButtonElement>('[data-answer-toggle]')!;
+				const verdict = row.querySelector<HTMLElement>('[data-verdict]')!;
 				answer.id = `finish-answer-${week}-${index + 1}`;
 				toggle.setAttribute('aria-controls', answer.id);
-				toggle.addEventListener('click', () => {
-					answer.hidden = !answer.hidden;
-					if (answer.hidden) answer.querySelector('[data-evidence]')!.replaceChildren();
-					else fillEvidence(answer, quiz.evidence);
-					toggle.setAttribute('aria-expanded', String(!answer.hidden));
-					toggle.textContent = answer.hidden ? '정답과 근거 보기' : '정답과 근거 접기';
+				function showAnswer(open: boolean) {
+					answer.hidden = !open;
+					if (open) fillEvidence(answer, quiz.evidence);
+					else answer.querySelector('[data-evidence]')!.replaceChildren();
+					toggle.setAttribute('aria-expanded', String(open));
+					toggle.textContent = open ? '정답과 근거 접기' : '정답과 근거 보기';
+				}
+				toggle.addEventListener('click', () => showAnswer(Boolean(answer.hidden)));
+
+				const buttons = quiz.choices.map((choice, choiceIndex) => {
+					const button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'quiz-choice';
+					button.textContent = `${choiceIndex + 1}. ${choice}`;
+					button.addEventListener('click', () => {
+						const correct = choiceIndex === quiz.answer;
+						for (const [other, otherButton] of buttons.entries()) {
+							otherButton.disabled = true;
+							if (other === quiz.answer) otherButton.dataset.state = 'correct';
+						}
+						if (!correct) button.dataset.state = 'wrong';
+						button.setAttribute('aria-pressed', 'true');
+						verdict.textContent = correct ? '정답이에요.' : `아쉬워요. 정답은 ${quiz.answer + 1}번이에요.`;
+						verdict.dataset.state = correct ? 'correct' : 'wrong';
+						verdict.hidden = false;
+						if (answer.hidden) showAnswer(true);
+					});
+					return button;
 				});
+				row.querySelector('[data-choices]')!.replaceChildren(...buttons.map((button) => {
+					const item = document.createElement('li');
+					item.appendChild(button);
+					return item;
+				}));
 				row.querySelector('[data-correct]')!.textContent = `정답 · ${quiz.choices[quiz.answer]}`;
 				row.querySelector('[data-explanation]')!.textContent = quiz.explanation;
 				return row;

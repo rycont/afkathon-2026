@@ -168,3 +168,20 @@ test('finish still shows quizzes and preview when persistence fails', async ({ p
 	await expect(finish.getByRole('heading', { name: '2주차 미리보기: 1주차와 연결되는 개념' })).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+test('review quiz choices grade the answer and open its evidence (#59)', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	const { finish } = await finishLecture(page);
+	const quizzes = finish.locator('[data-questions] > li');
+
+	await quizzes.nth(0).getByRole('button', { name: '2. 준비(ready)' }).click();
+	await expect(quizzes.nth(0).getByRole('status')).toHaveText('정답이에요.');
+	await expect(quizzes.nth(0).getByText('정답 · 준비(ready)')).toBeVisible();
+	await expect(quizzes.nth(0).getByRole('list', { name: '정답 근거' }).getByRole('link').first()).toBeVisible();
+	await expect(quizzes.nth(0).getByRole('button', { name: '1. 실행(running)' })).toBeDisabled();
+
+	await quizzes.nth(2).getByRole('button', { name: '1. 코드 영역' }).click();
+	await expect(quizzes.nth(2).getByRole('status')).toHaveText('아쉬워요. 정답은 3번이에요.');
+	await expect(quizzes.nth(2).getByRole('button', { name: '정답과 근거 접기' })).toBeVisible();
+	expect(errors).toEqual([]);
+});

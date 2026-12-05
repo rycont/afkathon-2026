@@ -59,3 +59,20 @@
 		animation: reveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 	}
 }
+
+/* Review quiz choices (#59): picking one grades it; colour is backed by the verdict text. */
+.quiz-choice {
+	@apply w-full rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent;
+}
+.quiz-choice[data-state="correct"] {
+	@apply border-emerald-600 bg-emerald-50 font-semibold text-emerald-900;
+}
+.quiz-choice[data-state="wrong"] {
+	@apply border-destructive bg-destructive/10 text-destructive;
+}
+[data-verdict][data-state="correct"] {
+	@apply text-emerald-700;
+}
+[data-verdict][data-state="wrong"] {
+	@apply text-destructive;
+}

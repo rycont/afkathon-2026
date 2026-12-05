@@ -54,10 +54,10 @@ const [lecture] = material && !sample
 								<h3 class="font-semibold">{entry.slide}. {entry.title}</h3>
 								<a class="shrink-0 text-xs text-muted-foreground underline underline-offset-2" href={`#slide-${entry.slide}`}>근거 · 슬라이드 {entry.slide}</a>
 							</header>
-							<ul class="flex flex-wrap gap-1.5" aria-label="핵심 개념" data-concepts>
+							<ul class="flex flex-wrap gap-1.5" aria-label="핵심 개념" data-preview-concepts>
 								{concepts.map((concept) => <li class="badge whitespace-normal" data-variant="secondary">{concept}</li>)}
 							</ul>
-							<ul class="list-disc space-y-1 pl-5 text-sm" aria-label="예습 질문" data-questions>
+							<ul class="list-disc space-y-1 pl-5 text-sm" aria-label="예습 질문" data-preview-questions>
 								{questions.map((question) => <li>{question}</li>)}
 							</ul>
 						</article>
@@ -108,14 +108,14 @@ const [lecture] = material && !sample
 				for (const { slide, keyConcepts, previewQuestions } of data.slides) {
 					const article = document.querySelector(`[data-preview-slide="${slide}"]`);
 					if (!article) continue;
-					article.querySelector('[data-concepts]')!.replaceChildren(...keyConcepts.map((concept) => {
+					article.querySelector('[data-preview-concepts]')!.replaceChildren(...keyConcepts.map((concept) => {
 						const item = document.createElement('li');
 						item.className = 'badge whitespace-normal';
 						item.dataset.variant = 'secondary';
 						item.textContent = concept;
 						return item;
 					}));
-					article.querySelector('[data-questions]')!.replaceChildren(...previewQuestions.map((question) => {
+					article.querySelector('[data-preview-questions]')!.replaceChildren(...previewQuestions.map((question) => {
 						const item = document.createElement('li');
 						item.textContent = question;
 						return item;
