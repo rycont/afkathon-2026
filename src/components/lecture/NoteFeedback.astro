@@ -16,7 +16,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 <section class="@container card min-w-0" data-component="NoteFeedback" data-week={week} data-sample={sample ? '1' : '0'} aria-labelledby="note-feedback-title">
 	<header>
 		<h2 id="note-feedback-title">필기 피드백</h2>
-		<p>수업 근거와 함께 놓친 핵심, 오개념, 연결을 확인해 보세요.</p>
+		<p>놓친 핵심·오개념·연결을 근거와 함께 알려 줘요.</p>
 	</header>
 	<section class="space-y-4">
 		<form class="space-y-3">
@@ -182,7 +182,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				const current = noteInput.value.trimEnd();
 				noteInput.value = (current ? `${current}\n${data.text}` : data.text).slice(0, noteInput.maxLength);
 				noteInput.dispatchEvent(new Event('input', { bubbles: true }));
-				showStatus('사진의 필기를 옮겨 적었어요. 내용을 확인한 뒤 피드백을 받아 보세요.');
+				showStatus('사진 속 필기를 옮겼어요. 확인하고 피드백을 받아 보세요.');
 				noteInput.focus();
 			} catch (failure) {
 				showStatus('');
@@ -360,7 +360,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			exampleAction.hidden = true;
 			exampleAction.replaceChildren();
 			error.hidden = true;
-			showStatus('필기와 수업 자료를 비교하고 있어요…');
+			showStatus('필기를 살펴보고 있어요…');
 
 			try {
 				const response = await fetch(`/api/lectures/${week}/feedback`, {
@@ -379,7 +379,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				const { data, source }: FeedbackResponse = await response.json();
 				if (noteInput.value.trim() === note) changedAt = undefined;
 				if (data.exampleNote) {
-					showStatus('내 필기 분석을 완료하지 못했어요. 입력한 필기는 그대로 남아 있어요.');
+					showStatus('피드백을 받지 못했어요. 필기는 그대로 있어요.');
 					exampleNote.textContent = data.exampleNote;
 					const button = exampleButton.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
 					button.addEventListener('click', () => {

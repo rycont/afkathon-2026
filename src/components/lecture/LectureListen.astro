@@ -74,7 +74,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			<header>
 				<h2>함께 듣기</h2>
 				<p role="status" data-listen-status>
-					{sample ? '예시 강의의 전사를 불러오고 있어요.' : '마이크로 듣고 30초마다 전사를 보여 줘요.'}
+					{sample ? '예시 강의 전사를 보여 주고 있어요.' : '마이크로 듣고 30초마다 전사해요.'}
 				</p>
 				<p class="text-xs">30초씩 끊어 전사하고, 말이 잘리지 않게 앞 구간과 2초씩 겹쳐 들어요.</p>
 			</header>
@@ -303,12 +303,12 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 				if (captureFailed) return;
 				const messages = ['녹음이 끝났어요.'];
 				if (failedChunks) messages.push(`${failedChunks}개 구간을 전사하지 못했어요.`);
-				if (!allSaved) messages.push('저장하지 못한 전사는 이 화면에서 확인할 수 있어요.');
+				if (!allSaved) messages.push('저장하지 못한 전사도 이 화면에 남아 있어요.');
 				finish(messages.join(' '));
 				return;
 			}
 			if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') {
-				finish('이 브라우저에서는 마이크 녹음을 사용할 수 없어요.');
+				finish('이 브라우저에서는 녹음할 수 없어요.');
 				return;
 			}
 			status.textContent = '마이크 권한을 확인하고 있어요.';
@@ -316,7 +316,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			try {
 				stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
 				const response = await fetch(`${endpoint}?start=1`, { method: 'POST', signal: AbortSignal.timeout(10_000) });
-				if (!response.ok) throw new Error('녹음 구간을 시작하지 못했어요.');
+				if (!response.ok) throw new Error('녹음을 시작하지 못했어요.');
 				run = await response.json() as RecordingRun;
 				previous = '';
 				allSaved = true;
@@ -330,7 +330,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 				});
 				transcript.replaceChildren();
 				showSlide(1);
-				status.textContent = '수업을 녹음하고 있어요. 첫 전사는 30초쯤 뒤에 나와요.';
+				status.textContent = '녹음 중이에요. 첫 전사는 30초 뒤에 나와요.';
 				button.textContent = '녹음 종료';
 				button.disabled = false;
 			} catch (error) {

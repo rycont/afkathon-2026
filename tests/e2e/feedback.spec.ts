@@ -21,7 +21,7 @@ test('a custom note can open the fallback example without changing the typed not
 	expect(response.ok()).toBe(true);
 	expect((await response.json()).source).toBe('fallback');
 
-	await expect(section.getByRole('status')).toContainText('내 필기 분석을 완료하지 못했어요.');
+	await expect(section.getByRole('status')).toContainText('피드백을 받지 못했어요.');
 	await expect(section.getByText('오개념', { exact: true })).toBeHidden();
 	await section.getByRole('button', { name: '예시 피드백 보기' }).click();
 	await expect(page.getByPlaceholder(placeholder)).toHaveValue(note);
@@ -153,7 +153,7 @@ test('oversized live notes and transcript show the Korean 413 message', async ({
 	const response = page.waitForResponse((response) => new URL(response.url()).pathname === path);
 	await section.getByRole('button', { name: '피드백 받기' }).click();
 	expect((await response).status()).toBe(413);
-	await expect(section.getByRole('alert')).toHaveText('필기와 강의 전사를 합친 길이가 너무 길어요. 한 번에 최대 16KB까지 보낼 수 있어요.');
+	await expect(section.getByRole('alert')).toHaveText('필기와 전사가 너무 길어요. 16KB 이하로 줄여 주세요.');
 });
 
 test('automatic feedback waits 90 seconds and only requests changed notes', async ({ page }) => {

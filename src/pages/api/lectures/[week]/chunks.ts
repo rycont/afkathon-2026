@@ -52,7 +52,7 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 		form = await readUploadForm(request, MAX_AUDIO_BYTES + 64_000);
 	} catch (error) {
 		if (error instanceof UploadTooLargeError) return json({ error: '음성 파일이 너무 큽니다.' }, 413);
-		return json({ error: '녹음 요청을 읽을 수 없어요.' }, 400);
+		return json({ error: '녹음 요청을 읽지 못했어요.' }, 400);
 	}
 	const rawIndex = form.get('chunk_index');
 	if (typeof rawIndex !== 'string' || !/^\d{1,6}$/.test(rawIndex)) {
@@ -120,7 +120,7 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 	if (sample && fixture) {
 		return json({ data: { index, start: fixture.start, end: fixture.end, ...result.data }, source: result.source, saved: false });
 	}
-	if (result.source === 'fallback') return json({ error: '전사를 끝내지 못했어요. 잠시 뒤 다시 녹음해 주세요.' }, 503);
+	if (result.source === 'fallback') return json({ error: '전사하지 못했어요. 잠시 후 다시 녹음해 주세요.' }, 503);
 	const data = { index, start, end, slide: result.data.slide, text: removeOverlap(String(previous), result.data.text) };
 	let saved = false;
 	if (lectureId !== undefined) {

@@ -64,7 +64,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 		body = await readFeedbackBody(request);
 	} catch (error) {
 		if (error instanceof FeedbackBodyTooLarge) {
-			return json({ error: '필기와 강의 전사를 합친 길이가 너무 길어요. 한 번에 최대 16KB까지 보낼 수 있어요.' }, 413);
+			return json({ error: '필기와 전사가 너무 길어요. 16KB 이하로 줄여 주세요.' }, 413);
 		}
 		return json({ error: '필기 요청을 읽을 수 없어요.' }, 400);
 	}

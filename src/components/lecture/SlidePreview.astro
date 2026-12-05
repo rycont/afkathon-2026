@@ -34,7 +34,7 @@ const [lecture] = material && !sample
 		{lecture && (
 			<div id="pdf-preprocess" class="flex flex-col gap-2 rounded-lg border p-4" data-pdf-preprocess data-lecture-id={lecture.id}>
 				<div class="flex flex-wrap items-center justify-between gap-3">
-					<p class="text-sm">강의 PDF를 올리면 AI가 슬라이드마다 핵심 개념과 예습 질문을 새로 만들어요. 8MB 이하 PDF만 올릴 수 있어요.</p>
+					<p class="text-sm">PDF를 올리면 슬라이드별 핵심 개념과 예습 질문을 만들어요. (8MB 이하)</p>
 					<button type="button" class="btn" data-variant="outline" data-pdf-button>강의 PDF 올리기</button>
 					<input type="file" accept="application/pdf" placeholder="강의 PDF 파일" hidden data-pdf-input />
 				</div>
@@ -89,7 +89,7 @@ const [lecture] = material && !sample
 			input.value = '';
 			if (!file) return;
 			button.disabled = true;
-			say('PDF를 읽고 슬라이드별 예습을 만들고 있어요. 30초 정도 걸릴 수 있어요.');
+			say('예습을 만들고 있어요. 30초쯤 걸려요.');
 			try {
 				const response = await fetch(`/api/lectures/${box.dataset.lectureId}/preprocess`, {
 					method: 'POST',
@@ -122,8 +122,8 @@ const [lecture] = material && !sample
 					}));
 				}
 				say(data.source === 'fallback'
-					? '지금은 AI가 PDF를 읽을 수 없어 기존 예습 내용을 그대로 두었어요.'
-					: `PDF를 분석해 슬라이드 ${data.slides.length}장의 핵심 개념과 예습 질문을 새로 만들었어요.`);
+					? 'AI가 PDF를 읽지 못해 기존 예습 내용을 그대로 두었어요.'
+					: `슬라이드 ${data.slides.length}장의 핵심 개념과 예습 질문을 새로 만들었어요.`);
 			} catch {
 				say('예습을 만들지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
 			} finally {

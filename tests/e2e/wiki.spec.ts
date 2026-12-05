@@ -60,7 +60,7 @@ test('a stale wiki edit is refused with the draft kept, and the list shows the e
 	const stale = `오래된 화면에서 고친 설명 ${Date.now()}`;
 	await textareaOf(first).fill(stale);
 	await first.getByTestId('wiki-save-button').click();
-	await expect(first.getByTestId('wiki-edit-error')).toContainText('수정하는 동안 이 항목이 바뀌었어요');
+	await expect(first.getByTestId('wiki-edit-error')).toContainText('그사이 이 항목이 바뀌었어요');
 	await expect(first.getByTestId('wiki-stale-draft')).toContainText(stale);
 	await expect(textareaOf(first)).toHaveValue(winner);
 

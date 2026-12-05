@@ -28,14 +28,14 @@ if (Astro.request.method === 'POST') {
 		visitor = crypto.randomUUID();
 		Astro.cookies.set(VISITOR_COOKIE, visitor, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30 });
 	}
-	if (!body) error = '내용을 비워 둘 수 없어요. 고친 내용을 입력해 주세요.';
+	if (!body) error = '내용을 입력해 주세요.';
 	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
 	// #70 U+FFFD means the text was sent in another encoding and is already lost: never store it.
 	else if (body.includes('\uFFFD')) error = '글자가 깨진 채로 전송됐습니다. 깨진 부분(�)을 지우거나 다시 입력한 뒤 저장해 주세요.';
 	else if (openedAt === String(entry.updatedAt ?? '') && await saveEntry(id, entry, body, visitor) !== null) {
 		return Astro.redirect(`/courses/${id}/wiki/${slug}?saved=1`, 303);
 	} else {
-		error = '수정하는 동안 이 항목이 바뀌었어요. 아래 최신 내용을 확인하고 다시 저장해 주세요.';
+		error = '그사이 이 항목이 바뀌었어요. 아래 최신 내용을 보고 다시 저장해 주세요.';
 		staleDraft = body;
 		// Show the version that won, not the one loaded before the conflicting write.
 		entry = (await loadWiki(id, visitor))?.entries.find((e) => e.slug === slug) ?? entry;
@@ -76,15 +76,15 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 			))}
 			<p class="text-xs text-muted-foreground" data-testid="wiki-edited-at">
 				{fm.edited
-					? `마지막 수정 ${formatKst(entry.updatedAt)} · 직접 수정한 내용`
-					: `AI 정리 ${formatKst(fm.generated?.at)} · 아직 수정한 적 없음`}
+					? `마지막 수정 ${formatKst(entry.updatedAt)}`
+					: `AI 정리 ${formatKst(fm.generated?.at)}`}
 			</p>
 		</header>
 
 		{saved && (
 			<div class="alert" role="status" data-testid="wiki-saved">
 				<h2>저장했어요</h2>
-				<section>새로고침해도 고친 내용이 그대로 남아요.</section>
+				<section>새로고침해도 그대로 남아요.</section>
 			</div>
 		)}
 
@@ -102,7 +102,7 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 		<form method="post" id="edit" class="card" data-edit-form hidden={!editing}>
 			<section class="flex flex-col gap-3">
 				<h2 class="font-semibold">내용 수정</h2>
-				<p class="text-sm text-muted-foreground">마크다운 그대로 고칠 수 있어요. [^근거ID] 표시는 아래 근거 목록과 이어져요.</p>
+				<p class="text-sm text-muted-foreground">마크다운으로 고칠 수 있어요. [^근거ID]는 아래 근거와 연결돼요.</p>
 				{error && <p class="text-sm text-destructive" role="alert" data-testid="wiki-edit-error">{error}</p>}
 				{staleDraft && (
 					<div class="flex flex-col gap-1 text-sm" data-testid="wiki-stale-draft">
@@ -114,7 +114,7 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 				<textarea
 					name="body"
 					class="textarea min-h-80 font-mono text-sm"
-					placeholder="개념 설명을 고쳐 쓰세요. 예: 문맥 교환은 현재 프로세스 상태를 PCB에 저장하고 다음 프로세스 상태를 복원하는 과정이다."
+					placeholder="개념 설명을 고쳐 쓰세요"
 					data-testid="wiki-edit-textarea">{entry.body}</textarea>
 				<div class="flex gap-2">
 					<button type="submit" class="btn" data-testid="wiki-save-button">저장</button>
