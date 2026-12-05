@@ -1,6 +1,7 @@
 ---
 // #19 과목 위키: 개념 상세 (정의, 등장 주차, 관련 개념 링크, 근거) + "수정" → textarea 저장.
 import Layout from '../../../../layouts/Layout.astro';
+import { appEvidenceHref } from '../../../../lib/sample-evidence';
 import { SAMPLE_COURSE_SLUG, VISITOR_COOKIE, formatKst, isVisitorId, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
 
 export const prerender = false;
@@ -133,7 +134,7 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 						return (
 							<li id={`src-${n.id}`}>
 								{src?.resource ? (
-									<a href={src.resource} class="underline underline-offset-2">{src.title ?? n.text}</a>
+									<a href={appEvidenceHref(src.resource)} class="underline underline-offset-2">{src.title ?? n.text}</a>
 								) : (
 									n.text
 								)}

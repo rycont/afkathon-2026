@@ -105,3 +105,23 @@ test('sample wiki edits stay in the editing browser and are hidden from a new vi
 	await editor.close();
 	await visitor.close();
 });
+
+// #47 Evidence opens inside the app (the sample lecture), never a bare mp3 player or SVG file.
+test('wiki evidence links open the sample lecture instead of raw mp3 or svg files', async ({ page }) => {
+	await page.goto('/courses/os/wiki/concepts/pcb');
+	const links = page.getByTestId('wiki-evidence').getByRole('link');
+	await expect(links.first()).toBeVisible();
+	for (const href of await links.evaluateAll((items) => items.map((item) => item.getAttribute('href') ?? ''))) {
+		expect(href).not.toMatch(/\.(mp3|svg)(#.*)?$/);
+	}
+	await page.getByTestId('wiki-evidence').getByRole('link', { name: '1주차 강의 00:32' }).click();
+	await expect(page).toHaveURL(/\/lecture\/1\?sample=1#chunk-1$/);
+	await expect(page.locator('[data-component="NoteFeedback"]')).toBeVisible();
+});
+
+test('a slide preview evidence link selects that slide in the lecture viewer', async ({ page }) => {
+	await page.goto('/lecture/1?sample=1');
+	await page.getByRole('link', { name: '근거 · 슬라이드 3' }).click();
+	await expect(page).toHaveURL(/#slide-3$/);
+	await expect(page.locator('figure#slide-3')).toBeVisible();
+});
