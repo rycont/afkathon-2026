@@ -117,7 +117,10 @@ export function mergeOkf(existing: OkfDocument | undefined, incoming: OkfDocumen
 	const additions = [...new Set(markdownBlocks(incoming.body))].filter((block) => !oldBlocks.has(block));
 	const appended = additions.join('\n\n');
 
-	const frontmatter = { ...incoming.frontmatter, ...existing.frontmatter };
+	const frontmatter = { ...existing.frontmatter };
+	for (const [key, value] of Object.entries(incoming.frontmatter)) {
+		if (!Object.hasOwn(frontmatter, key)) frontmatter[key] = value;
+	}
 	for (const field of ['tags', 'weeks', 'sources']) {
 		if (!(field in frontmatter)) continue;
 		const values = new Map<unknown, unknown>();

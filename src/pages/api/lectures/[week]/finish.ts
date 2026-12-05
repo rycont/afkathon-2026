@@ -34,14 +34,18 @@ async function lectureContext(week: number, sample: boolean) {
 	return { lecture: undefined, documents: [], transcript: [] };
 }
 
-async function saveDocument(courseId: number, incoming: OkfDocument, initial?: Concept) {
+async function saveDocument(
+	courseId: number,
+	incoming: OkfDocument,
+	initial?: Concept,
+): Promise<Pick<FinishResult['changes'][number], 'title' | 'action'>> {
 	let previous = initial;
 	// Retry a conflicting write against the latest version instead of replacing another edit.
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const merged = mergeOkf(previous, incoming);
 		if (previous) {
 			if (merged.body === previous.body && JSON.stringify(merged.frontmatter) === JSON.stringify(previous.frontmatter)) {
-				return;
+				return { action: 'unchanged', title: previous.title };
 			}
 			const result = await db.update(concepts).set({
 				frontmatter: merged.frontmatter,
@@ -54,19 +58,20 @@ async function saveDocument(courseId: number, incoming: OkfDocument, initial?: C
 				eq(concepts.body, previous.body),
 				eq(concepts.frontmatter, previous.frontmatter),
 			));
-			if (result.meta.changes) return;
+			if (result.meta.changes) return { action: 'refined', title: previous.title };
 		} else {
+			const title = String(merged.frontmatter.title ?? merged.path);
 			const result = await db.insert(concepts).values({
 				...merged,
 				courseId,
-				title: String(merged.frontmatter.title ?? merged.path),
+				title,
 			}).onConflictDoNothing({ target: concepts.path });
-			if (result.meta.changes) return;
+			if (result.meta.changes) return { action: 'created', title };
 		}
 		[previous] = await db.select().from(concepts)
 			.where(and(eq(concepts.path, incoming.path), eq(concepts.courseId, courseId)));
 	}
-	console.warn('[finish] Unable to merge OKF document', incoming.path);
+	throw new Error(`Unable to merge OKF document: ${incoming.path}`);
 }
 
 export const POST: APIRoute = async ({ params, request }) => {
@@ -111,33 +116,38 @@ export const POST: APIRoute = async ({ params, request }) => {
 
 	const updates = 'overviewEvidence' in data
 		? generatedDocuments(week, lecture?.title ?? (week === 1 ? '프로세스와 스레드' : 'CPU 스케줄링'),
-			data, current).map(({ document, evidence }) => ({
-				document,
-				change: {
-					path: document.path,
-					title: String(document.frontmatter.title),
-					action: current.has(document.path) ? 'updated' as const : 'created' as const,
-					evidence,
-				},
-			}))
-		: data.concepts.map((document, index) => ({
+			data, current)
+		: data.concepts.map((document) => ({
 			document,
-			change: fixtures.changes[index],
+			evidence: fixtures.evidenceByPath.get(document.path) ?? [],
 		}));
 
+	const changes: FinishResult['changes'] = [];
 	if (lecture) {
-		const writes = await Promise.allSettled([
-			...updates.map(({ document }) => saveDocument(lecture.courseId, document, current.get(document.path))),
-			replaceLectureQuizzes(db, lecture.id, data.questions),
+		const [wikiWrites, quizWrite] = await Promise.all([
+			Promise.allSettled(updates.map(async ({ document, evidence }) => ({
+				path: document.path,
+				evidence,
+				...await saveDocument(lecture.courseId, document, current.get(document.path)),
+			}))),
+			Promise.allSettled([replaceLectureQuizzes(db, lecture.id, data.questions)]),
 		]);
-		for (const write of writes) {
+		for (const write of [...wikiWrites, ...quizWrite]) {
 			if (write.status === 'rejected') console.warn('[finish] Unable to save lecture result', write.reason);
+		}
+		for (const write of wikiWrites) {
+			if (write.status === 'fulfilled') changes.push(write.value);
 		}
 	}
 
+	const created = changes.filter(({ action }) => action === 'created').length;
+	const refined = changes.filter(({ action }) => action === 'refined').length;
+	const summary = created || refined
+		? `위키 문서 ${created}개를 새로 추가하고 ${refined}개를 보완했습니다.`
+		: '기존 위키 문서에 변경 사항이 없습니다.';
 	const result: FinishResult = {
-		summary: data.summary,
-		changes: updates.map(({ change }) => change),
+		summary,
+		changes,
 		questions: data.questions,
 		preview: fixtures.preview,
 	};

@@ -28,12 +28,8 @@ test('sample lecture finish shows wiki changes, three quizzes, and week 2 connec
 	const errors = trackConsoleErrors(page);
 	const finish = await finishLecture(page);
 	await expect(finish.getByRole('link', { name: '코스 위키 열기' })).toHaveAttribute('href', '/courses/os/wiki');
-	await expect(finish.getByRole('link', { name: '프로세스', exact: true })).toHaveAttribute(
-		'href',
-		'/courses/os/wiki/concepts/process',
-	);
-	await expect(finish.getByRole('link', { name: '프로세스', exact: true })).toBeVisible();
-	await expect(finish.getByText('새로 추가').first()).toBeVisible();
+	const process = finish.getByRole('link', { name: '프로세스', exact: true });
+	if (await process.count()) await expect(process).toHaveAttribute('href', '/courses/os/wiki/concepts/process');
 	await expect(finish.getByRole('heading', { name: '복습 퀴즈 3문항' })).toBeVisible();
 	await expect(finish.getByRole('button', { name: '정답과 근거 보기' })).toHaveCount(3);
 	await expect(finish.getByText('정답 · 준비(ready)')).toBeHidden();

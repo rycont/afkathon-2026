@@ -32,14 +32,8 @@ export function finishFixtures(week: number) {
 
 	return {
 		chunks,
-		changes: wiki.changes.map(({ path, title, action, evidence }) => ({
-			path,
-			title,
-			action: action as 'created' | 'updated',
-			evidence,
-		})),
+		evidenceByPath: new Map(wiki.changes.map(({ path, evidence }) => [path, evidence])),
 		fallback: {
-			summary: wiki.summary,
 			questions: quiz.questions,
 			concepts: wiki.changes.map(({ path }) => parseOkf(files.get(path)!)),
 		},
@@ -68,7 +62,7 @@ export type FinishResult = {
 	changes: {
 		path: string;
 		title: string;
-		action: 'created' | 'updated';
+		action: 'created' | 'refined' | 'unchanged';
 		evidence: Evidence[];
 	}[];
 	questions: QuizQuestion[];

@@ -143,7 +143,7 @@ const { week, sample } = Astro.props;
 				// OKF path "course/concepts/pcb.md" -> wiki route "/courses/os/wiki/concepts/pcb" (#19).
 				title.href = `/courses/os/wiki/${change.path.replace(/^course\//, '').replace(/\.md$/, '')}`;
 				const badge = row.querySelector<HTMLElement>('[data-change-kind]')!;
-				badge.textContent = change.action === 'created' ? '새로 추가' : '보완';
+				badge.textContent = { created: '새로 추가', refined: '보완', unchanged: '변경 없음' }[change.action];
 				badge.dataset.variant = change.action === 'created' ? 'secondary' : 'outline';
 				fillEvidence(row, change.evidence);
 				return row;
