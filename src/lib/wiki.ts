@@ -141,14 +141,24 @@ export async function findCourse(id: string) {
 
 /** D1 rows of the course merged over the sample bundle (D1 wins per path). Null = unknown course. */
 export async function loadWiki(id: string): Promise<{ courseTitle: string; entries: WikiEntry[] } | null> {
-	const course = await findCourse(id);
+	let course: Awaited<ReturnType<typeof findCourse>>;
+	let rows: (typeof concepts.$inferSelect)[] = [];
+	try {
+		course = await findCourse(id);
+		if (course) rows = await db.select().from(concepts).where(eq(concepts.courseId, course.id));
+	} catch (error) {
+		// The sample course must keep working when D1 is slow or down: show the bundled entries.
+		if (id !== SAMPLE_COURSE_SLUG) throw error;
+		console.warn('[wiki] Unable to read the course wiki; showing the bundled sample', error);
+		course = null;
+		rows = [];
+	}
 	if (!course && id !== SAMPLE_COURSE_SLUG) return null;
 	const byPath = new Map<string, WikiEntry>();
 	if (id === SAMPLE_COURSE_SLUG || course?.slug === SAMPLE_COURSE_SLUG) {
 		for (const e of sampleEntries()) byPath.set(e.path, e);
 	}
 	if (course) {
-		const rows = await db.select().from(concepts).where(eq(concepts.courseId, course.id));
 		for (const r of rows) {
 			if (r.path.endsWith('/index.md')) continue;
 			byPath.set(r.path, toEntry(r.path, r.frontmatter as Frontmatter, r.body, true, r.updatedAt, r.title));

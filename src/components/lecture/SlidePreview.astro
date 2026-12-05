@@ -10,10 +10,15 @@ interface Props {
 
 const { week, sample } = Astro.props;
 const material = samplePreviews.find((entry) => entry.week === week);
+// Saved preprocess results replace the bundled previews; a D1 failure falls back to the bundle.
 const stored = material && !sample
 	? await db.select({ slide: slides.index, keyConcepts: slides.keyConcepts, previewQuestions: slides.previewQuestions })
 		.from(slides).innerJoin(lectures, eq(lectures.id, slides.lectureId))
 		.where(and(eq(lectures.week, week), eq(lectures.slidesPath, material.path)))
+		.catch((error: unknown) => {
+			console.warn('[slides] Unable to read saved previews', error);
+			return [];
+		})
 	: [];
 ---
 
