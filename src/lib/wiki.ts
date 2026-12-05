@@ -1,6 +1,7 @@
 // #19 코스 위키: OKF 항목 로딩(D1 + 예시 번들 폴백), 최소 frontmatter 파서, 마크다운 렌더러.
 import { eq } from 'drizzle-orm';
 import { concepts, courses, db } from '../db';
+import { isSafeHref } from './safe-href';
 
 /** Course slug used by the sample data path. */
 export const SAMPLE_COURSE_SLUG = 'os';
@@ -202,6 +203,9 @@ function inline(text: string, courseId: string): string {
 	s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href: string) => {
 		const okf = href.match(/^\/?course\/(.+)\.md$/);
 		const url = okf ? `/courses/${courseId}/wiki/${okf[1]}` : href;
+		// Wiki bodies come from user edits and model output: render links only for http(s),
+		// site-relative and in-page URLs, so `javascript:` and other schemes cannot run.
+		if (!isSafeHref(url)) return label;
 		return `<a href="${url}" class="text-primary underline underline-offset-2">${label}</a>`;
 	});
 	s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
