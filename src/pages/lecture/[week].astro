@@ -8,6 +8,7 @@ import NoteFeedback from '../../components/lecture/NoteFeedback.astro';
 import SampleGuide from '../../components/lecture/SampleGuide.astro';
 import SlidePreview from '../../components/lecture/SlidePreview.astro';
 import WeekConnections from '../../components/lecture/WeekConnections.astro';
+import OwnLectureStart from '../../components/OwnLectureStart.astro';
 import Layout from '../../layouts/Layout.astro';
 import { weekAccumulation } from '../../lib/week-accumulation';
 
@@ -68,5 +69,6 @@ const earlierConcepts = [...new Set(accumulation?.connections.map((connection) =
 		<FinishClass week={week} sample={sample} />
 		<WeekConnections week={week} sample={sample} accumulation={accumulation} />
 		<SlidePreview week={week} sample={sample} />
+		{sample && <OwnLectureStart />}
 	</main>
 </Layout>

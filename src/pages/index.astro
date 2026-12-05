@@ -1,4 +1,5 @@
 ---
+import OwnLectureStart from '../components/OwnLectureStart.astro';
 import Layout from '../layouts/Layout.astro';
 import feedback from '../data/sample/week01.feedback.json';
 import connections from '../data/sample/week02.connections.json';
@@ -37,6 +38,8 @@ const slideEvidence = misconception.evidence[0];
 				<a class="btn" data-variant="outline" href="/lecture/2?sample=1">2주차 예시 강의</a>
 				<a class="btn" data-variant="outline" href="/wiki">과목 위키</a>
 			</nav>
+
+			<OwnLectureStart />
 		</div>
 
 		<aside class="hidden flex-col gap-4 lg:flex" aria-label="예시 결과 미리보기">

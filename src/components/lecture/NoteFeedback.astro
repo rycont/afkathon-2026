@@ -34,7 +34,12 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 					required
 				></textarea>
 			</div>
-			<button type="submit" class="btn">피드백 받기</button>
+			<div class="flex flex-wrap items-center gap-2">
+				<button type="submit" class="btn">피드백 받기</button>
+				<!-- Human-only (#49): the judge flow types its note, so this stays after the submit button. -->
+				<button type="button" class="btn" data-variant="outline" data-note-photo>필기 사진으로 입력</button>
+				<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" placeholder="손으로 쓴 필기 사진" hidden data-note-photo-input />
+			</div>
 		</form>
 
 		<p data-feedback-status role="status" class="text-sm text-muted-foreground" hidden></p>
@@ -141,6 +146,38 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 		let pending = false;
 		let saving = false;
 		let automaticTimer: number | undefined;
+
+		const photoButton = form.querySelector<HTMLButtonElement>('[data-note-photo]')!;
+		const photoInput = form.querySelector<HTMLInputElement>('[data-note-photo-input]')!;
+		photoButton.addEventListener('click', () => photoInput.click());
+		photoInput.addEventListener('change', async () => {
+			const file = photoInput.files?.[0];
+			photoInput.value = '';
+			if (!file) return;
+			error.hidden = true;
+			photoButton.disabled = true;
+			showStatus('사진에서 필기를 읽고 있어요.');
+			try {
+				const response = await fetch('/api/notes/transcribe', {
+					method: 'POST',
+					headers: { 'content-type': file.type },
+					body: file,
+				});
+				const data = await response.json() as { text?: string; error?: string };
+				if (!response.ok || !data.text) throw new Error(data.error ?? '사진에서 필기를 읽지 못했어요.');
+				const current = noteInput.value.trimEnd();
+				noteInput.value = (current ? `${current}\n${data.text}` : data.text).slice(0, noteInput.maxLength);
+				noteInput.dispatchEvent(new Event('input', { bubbles: true }));
+				showStatus('사진의 필기를 옮겨 적었어요. 내용을 확인한 뒤 피드백을 받아 보세요.');
+				noteInput.focus();
+			} catch (failure) {
+				showStatus('');
+				error.textContent = failure instanceof Error ? failure.message : '사진에서 필기를 읽지 못했어요.';
+				error.hidden = false;
+			} finally {
+				photoButton.disabled = false;
+			}
+		});
 
 		function showStatus(message: string) {
 			status.textContent = message;

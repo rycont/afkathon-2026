@@ -1,0 +1,23 @@
+---
+// #49: the planned human-only features (microphone, lecture PDF, note photo) live on the
+// non-sample lecture page. This block points there; place it after the core-flow buttons.
+const entries = [
+	{ href: '/lecture/1', label: '마이크로 수업 듣기', detail: '강의를 녹음하면 30초마다 전사해 슬라이드 옆에 붙여요.' },
+	{ href: '/lecture/1#pdf-preprocess', label: '강의 PDF로 예습 만들기', detail: 'PDF를 올리면 슬라이드별 핵심 개념과 예습 질문을 만들어요.' },
+	{ href: '/lecture/1#note-feedback-title', label: '필기 사진으로 피드백 받기', detail: '손으로 쓴 필기 사진을 글로 옮긴 뒤 피드백을 받아요.' },
+];
+---
+
+<section class="flex flex-col gap-3" aria-labelledby="own-lecture-heading" data-testid="own-lecture-start">
+	<h2 id="own-lecture-heading" class="text-base font-semibold">내 강의로 시작하기</h2>
+	<ul class="grid gap-2 sm:grid-cols-3">
+		{entries.map(({ href, label, detail }) => (
+			<li>
+				<a class="flex h-full flex-col gap-1 rounded-lg border p-3 hover:border-brand/50 hover:bg-brand-soft" href={href}>
+					<span class="text-sm font-semibold">{label}</span>
+					<span class="text-xs text-muted-foreground">{detail}</span>
+				</a>
+			</li>
+		))}
+	</ul>
+</section>
