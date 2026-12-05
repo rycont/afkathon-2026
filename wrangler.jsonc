@@ -8,6 +8,11 @@
 		"binding": "ASSETS",
 		"directory": "./dist"
 	},
+	// Model name is a plain var so it can change without a code change. GEMINI_API_KEY is a
+	// secret: .dev.vars locally (see .dev.vars.example), `wrangler secret put` in production.
+	"vars": {
+		"GEMINI_MODEL": "gemini-flash-latest"
+	},
 	"observability": {
 		"enabled": true
 	},

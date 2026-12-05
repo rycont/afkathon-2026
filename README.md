@@ -127,7 +127,13 @@ Windows에서 클라이언트가 `npx`를 찾지 못하면 `command`를 `cmd`로
    gh secret set CLOUDFLARE_ACCOUNT_ID -R rycont/afkathon-2026
    ```
 
-4. `main`에 push하거나 Actions → CI → Re-run으로 배포 잡을 다시 돌린다.
+4. Worker에 Gemini API 키를 시크릿으로 넣는다. 모델 이름은 `wrangler.jsonc`의 `vars.GEMINI_MODEL`이다. 키가 없어도 앱은 캐시된 예시 응답으로 동작한다.
+
+   ```sh
+   npx wrangler secret put GEMINI_API_KEY
+   ```
+
+5. `main`에 push하거나 Actions → CI → Re-run으로 배포 잡을 다시 돌린다.
 
 ### 수동 배포
 
@@ -163,6 +169,7 @@ Astro 7(SSR) + Cloudflare Workers(`@astrojs/cloudflare`) + D1(Drizzle ORM) 구�
 
 ```sh
 npm ci
+cp .dev.vars.example .dev.vars   # GEMINI_API_KEY 입력 (없으면 캐시 응답 사용)
 npm run db:migrate:local   # 로컬 D1(.wrangler/state/v3/d1)에 drizzle/d1/*.sql 적용
 npm run dev                # http://localhost:4321
 ```
@@ -173,6 +180,7 @@ npm run dev                # http://localhost:4321
 | `npm run build` | `wrangler types` → `astro check` → `astro build` (`dist/`, `.wrangler/deploy/`) |
 | `npm run preview` | 빌드 결과를 workerd로 실행 (포트 4321) |
 | `npm run check` | `astro check` (타입 검사) |
+| `npm run test:unit` | `node --test tests/unit/` (Gemini 클라이언트 등 단위 테스트) |
 | `npm run cf:types` | `wrangler.jsonc`에서 `worker-configuration.d.ts` 재생성 (`env.DB` 타입) |
 | `npm run db:generate` | `src/db/schema.ts` 변경 → `drizzle/<ts>_<name>/migration.sql` 생성 후 `drizzle/d1/*.sql`로 평탄화 |
 | `npm run db:migrate:local` | `wrangler d1 migrations apply DB --local` |
@@ -180,4 +188,5 @@ npm run dev                # http://localhost:4321
 
 - D1은 `import { db, ideas } from './src/db'` 형태로 쓴다. 바인딩 이름은 `DB`, 마이그레이션 디렉터리는 `drizzle/d1`이다.
 - `wrangler.jsonc`를 바꾸면 `npm run cf:types`를 다시 실행한다.
+- Gemini는 서버에서만 `import { gemini } from './src/lib/gemini-env'`로 호출한다. `fallback`(캐시 응답)이 필수이고, 키가 없거나 8초 안에 응답이 없거나 JSON이 깨지면 그 값을 돌려준다. 예시 데이터 경로는 `preferCache: true`로 Gemini를 건너뛴다.
 - AI 에이전트 환경에서는 Astro가 `astro dev`/`astro preview`를 백그라운드로 띄운다. 끌 때는 `npx astro dev stop` / `npx astro preview stop`을 쓴다. Playwright처럼 서버가 포그라운드에 있어야 하는 도구는 `ASTRO_PREVIEW_BACKGROUND=1 npm run test:e2e`처럼 실행한다. CI와 일반 터미널은 해당 없다.

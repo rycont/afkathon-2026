@@ -1,0 +1,2 @@
+# Copy to .dev.vars (gitignored) for local dev. Without a key the app serves cached sample responses.
+GEMINI_API_KEY=
