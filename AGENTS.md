@@ -2,7 +2,45 @@
 
 Goal: keep working **to completion without asking questions** while humans are away from the keyboard.
 
-Product spec: [PRODUCT.md](PRODUCT.md). Read it before any feature issue; it defines the features and the judge-bot core flow.
+## Product
+
+**AI Study Partner:** an AI study partner that listens to the lecture with you and gets smarter as the course goes on. Its core purpose is to cut the effort of reviewing and organizing notes. All AI features use the Gemini API. Read this section before any feature issue.
+
+**Why it beats NotebookLM, ChatGPT, and Clova Note:**
+1. It listens live during class, processing audio in 30-second chunks instead of summarizing materials afterward.
+2. Knowledge accumulates across the course: a per-course wiki is updated after every lecture, and new lectures are linked to concepts from earlier weeks.
+
+**Target:** the demo persona is one university student taking one major course (Operating Systems), with two weeks of lectures. Expansion story, for the pitch only: K-12 classes and workplace meetings, using the same pipeline with different prompts.
+
+**Features:**
+1. **Preprocess materials:** lecture PDF → per-slide key concepts and preview questions.
+2. **Listen together:** record audio in 30-second chunks (2-second overlap, ordered by chunk index) → Gemini transcribes each chunk and aligns it to the current slide. Use plain `generateContent`, not the Live API.
+3. **Note feedback:** the user writes notes (text, or a photo of handwritten notes) → Gemini returns only three kinds of feedback, each with evidence (slide number + transcript timestamp):
+   - Missed key point: emphasized in the lecture but missing from the notes
+   - Misconception: the notes contradict the lecture
+   - Connection: "This links to concept X from week 1"
+
+   Trigger feedback on note save and every ~90 seconds (3 chunks), never more often.
+4. **End of class:** update the course wiki and generate 3 review quiz questions.
+5. **Accumulation (the key demo moment):** when week 2 is loaded, the app points out links to week 1 concepts.
+
+**Knowledge storage: Open Knowledge Format (OKF).** OKF is Google's open spec that formalizes the LLM-wiki pattern: a directory of markdown files, one file per concept, where the file path is the concept ID and each file has YAML frontmatter (follow the official spec for required fields). Example paths: `course/concepts/<slug>.md`, `course/lectures/week01.md`. A merge appends to existing concept files (refine the definition, add "reappears in week N", link related concepts) and never deletes existing content. Every wiki entry has an "Edit" button.
+
+**Core flow for the judge bot** (must never break; ≤ 3 minutes):
+1. Click **"예시 데이터로 체험하기"** → the week 1 sample lecture opens (PDF + 60–90 s of audio, preloaded on the server), and transcript chunks appear next to the slides.
+2. Type a note into the textarea → click **"피드백 받기"** → feedback with evidence appears.
+3. Click **"수업 종료 · 위키 업데이트"** → the wiki is updated, 3 quiz questions appear, and week 2 connections are shown.
+
+The sample-data path falls back to cached responses when Gemini is slow or fails. File upload and the microphone are human-only features; the core flow must not depend on them.
+
+**Out of scope:** reinforcement learning, separate memory servers (such as Hindsight), login, and pen/canvas note-taking (stretch only).
+
+**Stretch (only after the core flow works):** an MCP server that exposes the wiki to other agents: `search_concepts`, `get_concept`, `get_lecture_summary`.
+
+**Product-specific scoring notes** (general rules are under Contest):
+- Show evidence on every AI output and make it easy to correct.
+- Use realistic sample content only; never show dummy text.
+- Submission numbers: review-note time before vs. after, and lectures per week × minutes saved per lecture.
 
 ## Contest
 
