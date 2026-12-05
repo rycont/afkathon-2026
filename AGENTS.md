@@ -2,6 +2,8 @@
 
 Goal: keep working **to completion without asking questions** while humans are away from the keyboard.
 
+Product spec: [PRODUCT.md](PRODUCT.md). Read it before any feature issue; it defines the features and the judge-bot core flow.
+
 ## Contest
 
 2026 DevFest AFK (Away From Keyboard), 2026-12-05 12:30–19:00 KST. AI judges score the product at the end of the day. Source of truth: the [rubric](https://web-three-steel-62.vercel.app/rubric), which is a pre-release version; if it differs from this summary, the rubric wins. [Event page](https://gdg.community.dev/events/details/google-gdg-campus-korea-presents-2026-devfest-afk-away-from-keyboard/).
@@ -38,6 +40,7 @@ What this means for the build: deliver the core result itself (not just data ent
 - **Work on `main` only.** No new branches, no PRs, no force push.
 - One unit of work = one GitHub Issue. Use the `gh` CLI.
 - When you pick an issue, assign yourself and add the `in-progress` label. Never touch an issue already assigned to someone else.
+- Issues list prerequisites under `선행`. Pick only an issue whose prerequisites are all closed, lowest number first.
 - Loop: `git pull --rebase` → implement → verify → `git pull --rebase` → on conflict, resolve preserving others' changes → re-verify → `git push`
 - Small commits that reference the issue number. The finishing commit includes `Closes #N`.
 - When an issue is done, do not stop: pick the next open issue.
