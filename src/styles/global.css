@@ -1,2 +1,47 @@
 @import "tailwindcss";
 @import "basecoat-css";
+
+/* Pretendard (SIL OFL 1.1, github.com/orioncactus/pretendard) variable font,
+   subset to KS X 1001 Hangul + ASCII so Korean renders the same on every device. */
+@font-face {
+	font-family: "Pretendard Variable";
+	font-weight: 45 920;
+	font-style: normal;
+	font-display: swap;
+	src: url("/fonts/PretendardVariable.subset.woff2") format("woff2-variations");
+}
+
+@theme {
+	--font-sans: "Pretendard Variable", Pretendard, ui-sans-serif, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+@theme inline {
+	--color-brand: var(--brand);
+	--color-brand-foreground: var(--brand-foreground);
+	--color-brand-soft: var(--brand-soft);
+	--color-feedback-missed: var(--feedback-missed);
+	--color-feedback-missed-soft: var(--feedback-missed-soft);
+	--color-feedback-misconception: var(--feedback-misconception);
+	--color-feedback-misconception-soft: var(--feedback-misconception-soft);
+	--color-feedback-connection: var(--feedback-connection);
+	--color-feedback-connection-soft: var(--feedback-connection-soft);
+}
+
+/* Brand accent follows the slide header blue (#2563eb). Every foreground token
+   keeps >= 4.5:1 contrast on white and on its own soft background. */
+:root {
+	--brand: oklch(0.546 0.245 262.881); /* #2563eb, 5.17:1 on white */
+	--brand-foreground: oklch(1 0 0);
+	--brand-soft: oklch(0.97 0.014 254.604); /* #eff6ff */
+	--primary: var(--brand);
+	--primary-foreground: var(--brand-foreground);
+	--ring: var(--brand);
+
+	/* 놓친 핵심 / 오개념 / 연결 */
+	--feedback-missed: oklch(0.473 0.137 46.201); /* #b45309 amber-700 */
+	--feedback-missed-soft: oklch(0.987 0.022 95.277); /* #fffbeb */
+	--feedback-misconception: oklch(0.505 0.213 27.518); /* #b91c1c red-700 */
+	--feedback-misconception-soft: oklch(0.971 0.013 17.38); /* #fef2f2 */
+	--feedback-connection: oklch(0.491 0.27 292.581); /* #6d28d9 violet-700 */
+	--feedback-connection-soft: oklch(0.969 0.016 293.756); /* #f5f3ff */
+}
