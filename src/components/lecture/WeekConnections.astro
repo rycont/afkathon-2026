@@ -1,10 +1,10 @@
 ---
 // Owner: #18 누적 — 이번 주차를 열면 이전 주차 위키 개념과의 연결을 근거와 함께 보여 준다.
 // 서버에서 만들어 캐시(sample=1)로 끝나므로 심사 봇 흐름에 네트워크 대기가 없다.
-import { loadWeekConnections } from '../../lib/connections';
+import { loadWeekConnections, safeWeekConnections, type ConnectionConcept } from '../../lib/connections';
 import { sampleConnections, sampleMaterial } from '../../lib/connections-sample';
 import { gemini } from '../../lib/gemini-env';
-import { SAMPLE_COURSE_SLUG, loadWiki } from '../../lib/wiki';
+import { SAMPLE_COURSE_SLUG, loadWiki, sampleEntries, type WikiEntry } from '../../lib/wiki';
 
 interface Props {
 	week: number;
@@ -13,25 +13,39 @@ interface Props {
 
 const { week, sample } = Astro.props;
 
-const wiki = week > 1 ? await loadWiki(SAMPLE_COURSE_SLUG) : null;
-const accumulation = wiki
-	? await loadWeekConnections({
-			courseId: SAMPLE_COURSE_SLUG,
-			week,
-			sample,
-			concepts: wiki.entries.map((entry) => ({
-				path: entry.path,
-				slug: entry.slug,
-				title: entry.title,
-				weeks: entry.weeks,
-				description: entry.frontmatter.description,
-				body: entry.body,
-			})),
-			material: sampleMaterial(week),
-			cached: sampleConnections(week),
-			generate: gemini,
-		})
-	: null;
+const toConcepts = (entries: WikiEntry[]): ConnectionConcept[] =>
+	entries.map((entry) => ({
+		path: entry.path,
+		slug: entry.slug,
+		title: entry.title,
+		weeks: entry.weeks,
+		description: entry.frontmatter.description,
+		body: entry.body,
+	}));
+
+const build = (concepts: ConnectionConcept[]) =>
+	loadWeekConnections({
+		courseId: SAMPLE_COURSE_SLUG,
+		week,
+		sample,
+		concepts,
+		material: sampleMaterial(week),
+		cached: sampleConnections(week),
+		generate: gemini,
+	});
+
+// #38: a D1 error must not 500 the page. The sample path falls back to the bundled wiki and the
+// cached connections; other paths just hide this section.
+const accumulation =
+	week > 1
+		? await safeWeekConnections(
+				async () => {
+					const wiki = await loadWiki(SAMPLE_COURSE_SLUG);
+					return wiki ? build(toConcepts(wiki.entries)) : null;
+				},
+				sample ? () => build(toConcepts(sampleEntries())) : null,
+			)
+		: null;
 ---
 
 {accumulation && accumulation.connections.length > 0 && (

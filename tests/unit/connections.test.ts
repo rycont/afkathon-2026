@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
 	earlierConcepts,
 	loadWeekConnections,
+	safeWeekConnections,
 	resolveConnections,
 	validateConnections,
 	type ConceptRef,
@@ -195,4 +196,13 @@ test('the sample cache links only to concept files that exist in the week-1 wiki
 			`${connection.id}: needs a week-2 slide as evidence`,
 		);
 	}
+});
+
+test('safeWeekConnections falls back on a D1 failure and hides the section without a fallback (#38)', async () => {
+	const cachedView = { source: 'fallback' as const, summary: '연결', connections: [] };
+	const failing = async () => { throw new Error('D1_ERROR: database unavailable'); };
+	assert.equal(await safeWeekConnections(failing, async () => cachedView), cachedView);
+	assert.equal(await safeWeekConnections(failing, null), null);
+	assert.equal(await safeWeekConnections(failing, failing), null);
+	assert.equal(await safeWeekConnections(async () => cachedView, null), cachedView);
 });

@@ -122,7 +122,8 @@ function toEntry(
 	};
 }
 
-function sampleEntries(): WikiEntry[] {
+/** Bundled sample entries (no D1): the fallback when a D1 read fails on the sample path. */
+export function sampleEntries(): WikiEntry[] {
 	return Object.entries(sampleFiles)
 		.map(([file, text]) => {
 			const path = 'course/' + file.split('/course/')[1];

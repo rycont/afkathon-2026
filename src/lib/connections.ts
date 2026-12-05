@@ -252,3 +252,24 @@ export async function loadWeekConnections(options: {
 		connections,
 	};
 }
+
+/**
+ * Runs `load` and never throws: on failure (e.g. a D1 error) it tries `fallback` (the sample path),
+ * and if that fails too or there is none, returns no connections so only this section is hidden.
+ */
+export async function safeWeekConnections(
+	load: () => Promise<WeekAccumulation | null>,
+	fallback: (() => Promise<WeekAccumulation | null>) | null,
+): Promise<WeekAccumulation | null> {
+	try {
+		return await load();
+	} catch (error) {
+		console.warn('week connections: primary load failed', error);
+		if (!fallback) return null;
+		try {
+			return await fallback();
+		} catch {
+			return null;
+		}
+	}
+}
