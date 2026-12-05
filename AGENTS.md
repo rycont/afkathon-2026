@@ -78,6 +78,7 @@ What this means for the build: deliver the core result itself (not just data ent
 - **Work on `main` only.** No new branches, no PRs, no force push.
 - One unit of work = one GitHub Issue. Use the `gh` CLI.
 - When you pick an issue, assign yourself and add the `in-progress` label. Never touch an issue already assigned to someone else.
+- Remove the `in-progress` label when you close the issue (`gh issue edit N --remove-label in-progress`); closing does not remove it. If you give up an issue unfinished, also unassign yourself.
 - Issues list prerequisites under `선행`. Pick only an issue whose prerequisites are all closed, lowest number first.
 - Loop: `git pull --rebase` → implement → verify → `git pull --rebase` → on conflict, resolve preserving others' changes → re-verify → `git push`
 - While working, run `git pull --rebase --autostash` at least every 10 minutes and whenever you start a new issue, so you build on teammates' latest changes and conflicts stay small.
