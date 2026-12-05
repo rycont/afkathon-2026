@@ -1,0 +1,12 @@
+# Mistral Vibe project config: MCP servers shared with .mcp.json
+
+[[mcp_servers]]
+name = "astro-docs"
+transport = "streamable-http"
+url = "https://mcp.docs.astro.build/mcp"
+
+[[mcp_servers]]
+name = "drizzle"
+transport = "stdio"
+command = "npx"
+args = ["--no-install", "drizzle-kit", "mcp"]

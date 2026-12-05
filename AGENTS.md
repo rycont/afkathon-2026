@@ -44,6 +44,15 @@ What this means for the build: deliver the core result itself (not just data ent
 - Loop: `git pull --rebase` → implement → verify → `git pull --rebase` → on conflict, resolve preserving others' changes → re-verify → `git push`
 - Small commits that reference the issue number. The finishing commit includes `Closes #N`.
 - When an issue is done, do not stop: pick the next open issue.
+- New issues use these sections: `목표`, `작업`, `선행` (if any), `클로징 조건` (checkboxes), `근거 (클로징 시 첨부)`. Close only when every checkbox has evidence (commit SHA, command output, CI link, or screenshot) in the closing comment.
+
+## Agent tools
+
+Set up per [README > 에이전트 도구 3종 초기화](README.md#에이전트-도구-3종-초기화).
+
+- **Astro Docs MCP** (`astro-docs`): look up Astro APIs here before writing Astro code; do not rely on memory for Astro 7.
+- **Drizzle Kit MCP** (`drizzle`) and the Drizzle skill: use for schema changes, migration generation, and drizzle-kit errors.
+- **Basecoat skill**: load before writing any UI markup. Build UI from Basecoat components (`.btn`, `.card`, `.field`, `.badge`, …) instead of hand-rolled styles; the judge-bot constraints below still win.
 
 ## Autonomy
 

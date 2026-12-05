@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "astro-docs": {
+      "url": "https://mcp.docs.astro.build/mcp"
+    },
+    "drizzle": {
+      "command": "npx",
+      "args": ["--no-install", "drizzle-kit", "mcp"]
+    }
+  }
+}

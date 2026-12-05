@@ -1,0 +1,8 @@
+{
+  "name": "afkathon-2026",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "drizzle-kit": "1.0.0-rc.6"
+  }
+}
