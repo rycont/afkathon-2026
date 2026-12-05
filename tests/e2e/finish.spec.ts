@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { trackConsoleErrors } from './helpers';
+import { sameOriginHeaders, trackConsoleErrors } from './helpers';
 import type { FinishResult } from '../../src/lib/okf-finish';
 
 async function finishLecture(page: Page) {
@@ -86,4 +86,33 @@ test('sample lecture finish fits a 390px screen', async ({ page }) => {
 	if (process.env.FINISH_SCREENSHOTS === '1') {
 		await page.screenshot({ path: 'docs/screenshots/finish-mobile.png', fullPage: true, animations: 'disabled' });
 	}
+});
+
+test('finish rejects oversized notes and bodies before processing', async ({ request, baseURL }) => {
+	const headers = sameOriginHeaders(baseURL);
+	const note = await request.post('/api/lectures/1/finish', {
+		headers,
+		data: { sample: true, note: '필'.repeat(4_001) },
+	});
+	expect(note.status()).toBe(413);
+	expect(await note.json()).toEqual({ error: '필기는 4,000자 이내로 줄여 주세요.' });
+
+	const body = await request.post('/api/lectures/1/finish', {
+		headers,
+		data: { sample: true, note: '', excess: 'x'.repeat(16 * 1024) },
+	});
+	expect(body.status()).toBe(413);
+	expect(await body.json()).toEqual({ error: '수업 종료 요청은 16KB 이내로 보내 주세요.' });
+});
+
+test('finish displays the API size error in Korean', async ({ page }) => {
+	await page.route('**/api/lectures/1/finish', async (route) => {
+		const response = await route.fetch({ postData: { sample: true, note: '필'.repeat(4_001) } });
+		await route.fulfill({ response });
+	});
+	await page.goto('/lecture/1?sample=1');
+	const finish = page.locator('[data-component="FinishClass"]');
+	await finish.getByRole('button', { name: '수업 종료 · 위키 업데이트' }).click();
+	await expect(finish.getByRole('status')).toHaveText('필기는 4,000자 이내로 줄여 주세요.');
+	await expect(finish.getByRole('heading', { name: '복습 퀴즈 3문항' })).toBeHidden();
 });

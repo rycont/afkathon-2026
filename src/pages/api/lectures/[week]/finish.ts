@@ -11,6 +11,26 @@ import { replaceLectureQuizzes } from '../../../../lib/okf-quizzes';
 
 export const prerender = false;
 
+const MAX_REQUEST_BYTES = 16 * 1024;
+const MAX_NOTE_LENGTH = 4_000;
+
+class RequestTooLarge extends Error {}
+
+async function readFinishPayload(request: Request): Promise<unknown> {
+	if (Number(request.headers.get('content-length')) > MAX_REQUEST_BYTES) throw new RequestTooLarge();
+	if (!request.body) return null;
+
+	let bytes = 0;
+	const limited = request.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+		transform(chunk, controller) {
+			bytes += chunk.byteLength;
+			if (bytes > MAX_REQUEST_BYTES) throw new RequestTooLarge();
+			controller.enqueue(chunk);
+		},
+	}));
+	return new Response(limited).json();
+}
+
 async function lectureContext(week: number, sample: boolean) {
 	try {
 		const [lecture] = await db.select({ id: lectures.id, courseId: lectures.courseId, title: lectures.title })
@@ -81,10 +101,21 @@ export const POST: APIRoute = async ({ params, request }) => {
 		return Response.json({ error: '강의를 찾을 수 없습니다.' }, { status: 404, headers });
 	}
 
-	const body: unknown = await request.json().catch(() => null);
+	let body: unknown;
+	try {
+		body = await readFinishPayload(request);
+	} catch (error) {
+		if (error instanceof RequestTooLarge) {
+			return Response.json({ error: '수업 종료 요청은 16KB 이내로 보내 주세요.' }, { status: 413, headers });
+		}
+		body = null;
+	}
 	if (!body || typeof body !== 'object' || !('sample' in body) || typeof body.sample !== 'boolean' ||
 		!('note' in body) || typeof body.note !== 'string') {
 		return Response.json({ error: '수업 종료 요청을 읽을 수 없습니다.' }, { status: 400, headers });
+	}
+	if (body.note.length > MAX_NOTE_LENGTH) {
+		return Response.json({ error: '필기는 4,000자 이내로 줄여 주세요.' }, { status: 413, headers });
 	}
 	const { sample } = body;
 	const note = body.note.trim();
