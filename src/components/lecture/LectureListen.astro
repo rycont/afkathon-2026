@@ -29,6 +29,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			</div>
 		)}
 	</header>
+	<slot name="below-title" />
 
 	<div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[2fr_1fr]">
 		<div class="card min-w-0">

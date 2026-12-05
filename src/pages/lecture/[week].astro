@@ -9,6 +9,7 @@ import SampleGuide from '../../components/lecture/SampleGuide.astro';
 import SlidePreview from '../../components/lecture/SlidePreview.astro';
 import WeekConnections from '../../components/lecture/WeekConnections.astro';
 import Layout from '../../layouts/Layout.astro';
+import { weekAccumulation } from '../../lib/week-accumulation';
 
 export const prerender = false;
 
@@ -18,6 +19,9 @@ if (!SAMPLE_WEEKS.includes(week)) return new Response(null, { status: 404 });
 
 const sample = Astro.url.searchParams.get('sample') === '1';
 const sampleQuery = sample ? '?sample=1' : '';
+const accumulation = await weekAccumulation(week, sample);
+// #46: on week 2+ the accumulation sits below the core flow, so the title gets a one-link banner to it.
+const earlierConcepts = [...new Set(accumulation?.connections.map((connection) => connection.to.concept) ?? [])];
 ---
 
 <Layout title={`운영체제 ${week}주차 · AI 스터디 파트너`} header>
@@ -39,10 +43,30 @@ const sampleQuery = sample ? '?sample=1' : '';
 	<main class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
 		<!-- Order matters: core-flow buttons must stay early in the DOM (first 60 interactive elements). -->
 		<SampleGuide week={week} sample={sample} />
-		<LectureListen week={week} sample={sample} />
+		<LectureListen week={week} sample={sample}>
+			{earlierConcepts.length > 0 && (
+				<a
+					slot="below-title"
+					href="#week-connections"
+					class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-brand/30 bg-brand-soft px-4 py-3 text-sm hover:border-brand/60"
+					data-testid="connections-banner"
+				>
+					<span>
+						<strong class="font-semibold">지난주 개념 {earlierConcepts.length}개가 오늘 강의에 다시 나와요.</strong>
+						<span class="ml-1">{earlierConcepts.join(' · ')}</span>
+					</span>
+					<span class="inline-flex items-center gap-1 font-medium text-brand">
+						연결 보기
+						<svg class="size-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M8 2.5v10m0 0L4.5 9M8 12.5 11.5 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</span>
+				</a>
+			)}
+		</LectureListen>
 		<NoteFeedback week={week} sample={sample} />
 		<FinishClass week={week} sample={sample} />
-		<WeekConnections week={week} sample={sample} />
+		<WeekConnections week={week} sample={sample} accumulation={accumulation} />
 		<SlidePreview week={week} sample={sample} />
 	</main>
 </Layout>

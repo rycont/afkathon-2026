@@ -33,9 +33,21 @@ test('week 2 lists connections to week 1 concepts with evidence and opens the wi
 	expect(errors).toEqual([]);
 });
 
+test('week 2 points at the connections from a banner in the first view (#46)', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/lecture/2?sample=1');
+	const banner = page.getByTestId('connections-banner');
+	await expect(banner).toContainText('지난주 개념 3개가 오늘 강의에 다시 나와요.');
+	await expect(banner).toBeInViewport();
+	await banner.click();
+	await expect(page).toHaveURL(/#week-connections$/);
+	await expect(page.getByTestId('week-connections')).toBeInViewport();
+});
+
 test('a lecture without earlier material shows no accumulation section', async ({ page }) => {
 	await page.goto('/lecture/1?sample=1');
 	await expect(page.getByTestId('week-connections')).toHaveCount(0);
+	await expect(page.getByTestId('connections-banner')).toHaveCount(0);
 });
 
 test('week2-connections.png: 390px 폭에서도 연결 목록 레이아웃이 넘치지 않는다', async ({ browser }) => {
