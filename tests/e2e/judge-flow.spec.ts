@@ -32,30 +32,37 @@ async function startSample(page: Page) {
 test.describe('심사 봇 핵심 흐름', () => {
 	test.beforeAll(() => mkdirSync(SCREENSHOT_DIR, { recursive: true }));
 
-	test('1단계: 첫 화면 → 예시 1주차 강의가 열리고 슬라이드가 보인다', async ({ page }) => {
-		const errors = trackConsoleErrors(page);
-		await startSample(page);
-		await expect(page.getByRole('heading', { name: '슬라이드 예습' })).toBeVisible();
-		await page.waitForLoadState('networkidle');
-		expect(errors, 'browser console errors').toEqual([]);
-	});
-
-	// Steps 2-3 need #15/#16/#17 on main; enabled as each lands.
-	test.fixme('1→2→3단계 전체 흐름 (3분 이내)', async ({ page }) => {
+	test('1→2→3단계 전체 흐름: 클릭과 입력만으로 3분 이내, 콘솔 오류 0건', async ({ page }) => {
 		test.setTimeout(3 * 60 * 1000);
 		const errors = trackConsoleErrors(page);
-		await startSample(page);
 
+		// 1단계: 예시 데이터로 체험하기 → 1주차 강의, 슬라이드 옆에 전사 청크
+		await startSample(page);
+		await expect(page.getByRole('img', { name: /./ }).first()).toBeVisible();
+		const transcript = page.getByRole('list', { name: '강의 전사' });
+		await expect(transcript.getByRole('listitem').first()).toBeVisible();
+		await expect(transcript.getByRole('link', { name: /번 슬라이드/ }).first()).toBeVisible();
+
+		// 2단계: 필기 입력 → 피드백 받기 → 근거가 붙은 피드백
 		await page.getByPlaceholder(/필기/).first().fill('PCB에는 프로세스 상태와 레지스터 값이 저장된다. 문맥 교환 때 PCB를 저장하고 복원한다.');
 		await expectWithinFirst60(page, '피드백 받기');
 		await page.getByRole('button', { name: '피드백 받기' }).click();
-		await expect(page.getByText(/슬라이드\s*\d+/).first()).toBeVisible({ timeout: 30_000 });
+		const feedback = page.getByLabel('필기 피드백 결과');
+		await expect(feedback).toBeVisible({ timeout: 30_000 });
+		await expect(feedback.getByRole('list', { name: '근거' }).first()).toBeVisible();
 
+		// 3단계: 수업 종료 · 위키 업데이트 → 위키 변경, 퀴즈 3문항, 2주차 연결
 		await expectWithinFirst60(page, '수업 종료 · 위키 업데이트');
 		await page.getByRole('button', { name: '수업 종료 · 위키 업데이트' }).click();
-		await expect(page.getByText(/퀴즈/).first()).toBeVisible({ timeout: 30_000 });
+		const quiz = page.getByRole('region', { name: '복습 퀴즈 3문항' });
+		await expect(quiz).toBeVisible({ timeout: 30_000 });
+		await expect(quiz.locator('[data-questions] > li')).toHaveCount(3);
+		await expect(page.getByRole('heading', { name: '코스 위키', exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: /2주차 미리보기/ })).toBeVisible();
 
 		await page.waitForLoadState('networkidle');
+		await quiz.scrollIntoViewIfNeeded();
+		await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'judge-flow-step3.png'), animations: 'disabled' });
 		expect(errors, 'browser console errors').toEqual([]);
 	});
 
