@@ -223,7 +223,7 @@ test('clicking 피드백 받기 on a blank or already-reviewed note explains why
 	await button.click();
 	await expect(section.getByText('오개념', { exact: true })).toBeVisible();
 	await button.click();
-	await expect(status).toContainText('이미 이 필기로 받은 피드백이에요.');
+	await expect(status).toContainText('이미 확인한 필기예요.');
 	expect(calls).toEqual([sample.note]);
 	expect(errors).toEqual([]);
 });
@@ -270,4 +270,48 @@ test('live feedback skips silent chunks and re-reviews an unchanged note after t
 	expect(bodies[1].transcript.map(({ index }) => index)).toEqual([0, 2, 3, 4]);
 	await page.clock.runFor(180_000);
 	expect(bodies).toHaveLength(2);
+});
+
+test('feedback corrections append once and hidden cards can be restored', async ({ page }, testInfo) => {
+	const errors = trackConsoleErrors(page);
+	const section = await openSample(page);
+	const note = page.getByPlaceholder(placeholder);
+	const submit = section.getByRole('button', { name: '피드백 받기' });
+	const feedbackCalls: string[] = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === path && request.method() === 'POST') {
+			feedbackCalls.push(request.postData() ?? '');
+		}
+	});
+
+	await section.getByRole('button', { name: '예시 필기 불러오기' }).click();
+	await submit.click();
+	const hide = section.getByRole('button', { name: '숨기기', exact: true });
+	await expect(hide).toHaveCount(sample.items.length);
+	for (const _ of sample.items) await hide.first().click();
+
+	const restore = section.getByRole('button', { name: `숨긴 피드백 ${sample.items.length}개 다시 보기` });
+	await expect(restore).toBeVisible();
+	await expect(hide).toHaveCount(0);
+	await submit.click();
+	await expect(section.getByRole('status')).toContainText('이미 확인한 필기예요.');
+	await expect(hide).toHaveCount(sample.items.length);
+	await expect(restore).toHaveCount(0);
+	expect(feedbackCalls).toHaveLength(1);
+
+	const correction = section.getByRole('article').filter({
+		has: page.getByRole('heading', { name: '스레드는 코드와 힙을 공유한다' }),
+	});
+	await correction.getByRole('button', { name: '필기에 반영' }).click();
+	await expect(note).toHaveValue(`${sample.note}\n스레드는 코드와 힙을 공유한다.`);
+	await expect(correction.getByRole('button', { name: '반영됨' })).toBeDisabled();
+	await correction.getByRole('button', { name: '숨기기' }).click();
+	await section.getByRole('button', { name: '숨긴 피드백 1개 다시 보기' }).click();
+	await expect(correction.getByRole('button', { name: '반영됨' })).toBeDisabled();
+	await expect(note).toHaveValue(`${sample.note}\n스레드는 코드와 힙을 공유한다.`);
+	await correction.screenshot({ path: testInfo.outputPath('feedback-applied-desktop.png') });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+	await correction.screenshot({ path: testInfo.outputPath('feedback-applied-mobile.png') });
+	expect(errors).toEqual([]);
 });

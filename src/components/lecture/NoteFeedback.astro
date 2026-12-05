@@ -55,6 +55,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
 			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
 		</div>
+		<div data-feedback-restore></div>
 		<div data-feedback-results aria-label="필기 피드백 결과" class="grid gap-3 @2xl:grid-cols-2" hidden></div>
 	</section>
 
@@ -67,7 +68,10 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			<header>
 				<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
 					<span class="badge"><span class="inline-flex" data-icon aria-hidden="true"></span><span data-kind></span></span>
-					<button type="button" class="btn btn-sm" data-variant="ghost" data-dismiss>숨기기</button>
+					<div class="flex flex-wrap items-center gap-1">
+						<button type="button" class="btn" data-size="sm" data-variant="outline" data-apply>필기에 반영</button>
+						<button type="button" class="btn" data-size="sm" data-variant="ghost" data-dismiss>숨기기</button>
+					</div>
 				</div>
 				<h3 class="text-base leading-snug font-semibold" data-title></h3>
 			</header>
@@ -131,6 +135,12 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 		const exampleButton = section.querySelector<HTMLTemplateElement>('[data-feedback-example-button]')!;
 		const example = section.querySelector<HTMLElement>('[data-feedback-example]')!;
 		const exampleNote = example.querySelector('blockquote')!;
+		const restoreArea = section.querySelector<HTMLElement>('[data-feedback-restore]')!;
+		const restoreButton = document.createElement('button');
+		restoreButton.type = 'button';
+		restoreButton.className = 'btn';
+		restoreButton.dataset.size = 'sm';
+		restoreButton.dataset.variant = 'outline';
 		const results = section.querySelector<HTMLElement>('[data-feedback-results]')!;
 		const skeleton = section.querySelector<HTMLElement>('[data-feedback-skeleton]')!;
 		const itemTemplate = section.querySelector<HTMLTemplateElement>('[data-feedback-item]')!;
@@ -193,9 +203,28 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				.map((type) => `${labels[type]} ${types.filter((t) => t === type).length}`).join(' · ');
 		}
 
+		const cards: HTMLElement[] = [];
+		let showingExample = false;
+
+		function restoreFeedback() {
+			cards.forEach((card) => results.appendChild(card));
+			results.hidden = cards.length === 0;
+			example.hidden = !showingExample;
+			restoreButton.remove();
+		}
+
+		restoreButton.addEventListener('click', () => {
+			restoreFeedback();
+			showStatus(summarize());
+			(results.querySelector<HTMLElement>('button:not(:disabled)') ?? submit).focus();
+		});
+
 		// Cached feedback cites the sample lecture, so its evidence links point there.
 		function renderFeedback(items: FeedbackResponse['data']['items'], cached: boolean) {
 			results.replaceChildren();
+			cards.length = 0;
+			showingExample = !example.hidden && items.length > 0;
+			restoreButton.remove();
 			results.hidden = items.length === 0;
 			const sorted = [...items].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
 			for (const item of sorted) {
@@ -210,11 +239,37 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				const article = card.querySelector('article')!;
 				article.dataset.type = item.type;
 				article.classList.add(borders[item.type]);
+				cards.push(article);
+				const apply = card.querySelector<HTMLButtonElement>('[data-apply]')!;
+				if (item.type === 'connection') {
+					apply.remove();
+				} else {
+					apply.addEventListener('click', () => {
+						const title = item.title.trim();
+						const sentence = /[.!?。！？]$/.test(title) ? title : `${title}.`;
+						const existingNote = noteInput.value.trimEnd();
+						if (!existingNote.split(/\r?\n/).includes(sentence)) {
+							const nextNote = existingNote ? `${existingNote}\n${sentence}` : sentence;
+							if (nextNote.length > noteInput.maxLength) {
+								showStatus('필기가 너무 길어요. 내용을 줄인 뒤 다시 반영해 주세요.');
+								return;
+							}
+							noteInput.value = nextNote;
+							noteInput.dispatchEvent(new Event('input', { bubbles: true }));
+						}
+						apply.disabled = true;
+						apply.textContent = '반영됨';
+						showStatus('필기에 반영했어요.');
+					});
+				}
 				const dismiss = card.querySelector<HTMLButtonElement>('[data-dismiss]')!;
 				dismiss.addEventListener('click', () => {
 					const next = article.nextElementSibling ?? article.previousElementSibling;
 					article.remove();
-					(next?.querySelector('button') ?? submit).focus();
+					const hiddenCount = cards.length - results.children.length;
+					restoreButton.textContent = `숨긴 피드백 ${hiddenCount}개 다시 보기`;
+					restoreArea.appendChild(restoreButton);
+					(next?.querySelector<HTMLElement>('button:not(:disabled)') ?? restoreButton).focus();
 					if (!results.children.length) {
 						results.hidden = true;
 						example.hidden = true;
@@ -276,7 +331,10 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				return;
 			}
 			if (note === lastReviewed && newChunks() === 0) {
-				if (manual) showStatus('이미 이 필기로 받은 피드백이에요. 필기를 고치거나 수업이 더 진행된 뒤 다시 눌러 주세요.');
+				if (manual) {
+					restoreFeedback();
+					showStatus('이미 확인한 필기예요. 필기를 고치면 새 피드백을 받을 수 있어요.');
+				}
 				return;
 			}
 			if (saving) {
