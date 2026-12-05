@@ -7,6 +7,7 @@ import week02Quiz from '../data/sample/week02.quiz.json';
 import week02Wiki from '../data/sample/week02.wiki-update.json';
 import week02Connections from '../data/sample/week02.connections.json';
 import { isConceptPath, parseOkf, type OkfDocument, type OkfFile } from './okf';
+import { neutralizeMarkdownLinks } from './okf-links';
 
 export const demoCourse = 'os';
 
@@ -179,7 +180,8 @@ export function generatedDocuments(
 	const lecturePath = `course/lectures/week${String(week).padStart(2, '0')}.md`;
 
 	function makeDocument(update: ConceptUpdate) {
-		const { path, title, definition, evidence, related } = update;
+		const { path, title, evidence, related } = update;
+		const definition = neutralizeMarkdownLinks(update.definition);
 		const isLecture = path === lecturePath;
 		const sources = [...new Map(evidence.map(({ slide, t }) => {
 			const id = `w${week}-slide${slide}-t${timestampSeconds(t!)}`;
