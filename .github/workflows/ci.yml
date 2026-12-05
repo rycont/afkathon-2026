@@ -46,6 +46,10 @@ jobs:
       - name: Apply D1 migrations (local)
         run: npm run db:migrate:local
 
+      # Same sample rows as production (#22), so the judge flow's step 3 saves the wiki (#30).
+      - name: Seed sample data (local)
+        run: npm run db:seed:local
+
       - name: Build
         run: npm run build
 
