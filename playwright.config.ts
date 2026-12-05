@@ -3,7 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 // E2E runs against the built Worker served by `npm run preview` (workerd),
 // so the form -> D1 -> list flow is exercised in the real runtime (#7).
 // Order in CI and locally: `npm run db:migrate:local` -> `npm run build` -> `npm run test:e2e`.
-const PORT = 4321;
+// The shared port is 4321. E2E_PORT overrides it only for machines where 4321
+// cannot be bound (e.g. a Windows excluded port range); CI never sets it.
+const PORT = Number(process.env.E2E_PORT ?? 4321);
 const baseURL = `http://localhost:${PORT}`;
 const isCI = !!process.env.CI;
 
@@ -35,7 +37,7 @@ export default defineConfig({
 		},
 	],
 	webServer: {
-		command: 'npm run preview',
+		command: process.env.E2E_PORT ? `npx astro preview --port ${PORT}` : 'npm run preview',
 		url: baseURL,
 		reuseExistingServer: !isCI,
 		timeout: 120 * 1000,
