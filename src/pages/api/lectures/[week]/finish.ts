@@ -118,6 +118,13 @@ export const POST: APIRoute = async ({ params, request }) => {
 	const { lecture, documents, transcript } = sample
 		? { lecture: undefined, documents: [], transcript: [] }
 		: await lectureContext(week);
+	// #77 A recorded lecture with nothing transcribed must not be written up from the sample transcript.
+	if (!sample && transcript.length === 0) {
+		return Response.json(
+			{ error: '녹음된 강의 내용이 없어요. 수업을 녹음해 전사가 나온 뒤 다시 눌러 주세요.' },
+			{ status: 422, headers },
+		);
+	}
 	const current = new Map(documents.map((document) => [document.path, document]));
 	const baseline = sample ? sampleBaseline(week) : undefined;
 	const known: Map<string, OkfDocument> = baseline ?? current;

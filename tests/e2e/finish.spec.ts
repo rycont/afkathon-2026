@@ -185,3 +185,23 @@ test('review quiz choices grade the answer and open its evidence (#59)', async (
 	await expect(quizzes.nth(2).getByRole('button', { name: '정답과 근거 접기' })).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+// #77 Ending a recorded lecture with nothing transcribed is refused instead of being written up
+// from the sample transcript, and the shared wiki stays as it was.
+test('finishing a recorded lecture with no transcript explains why and leaves the wiki alone', async ({ page, request, baseURL }) => {
+	const before = await courseWiki(request);
+	const response = await request.post('/api/lectures/1/finish', {
+		headers: sameOriginHeaders(baseURL),
+		data: { note: '', sample: false },
+	});
+	expect(response.status()).toBe(422);
+	expect((await response.json()).error).toContain('녹음된 강의 내용이 없어요');
+	expect(await courseWiki(request)).toEqual(before);
+
+	const errors = trackConsoleErrors(page);
+	await page.goto('/lecture/1');
+	const finish = page.locator('[data-component="FinishClass"]');
+	await finish.getByRole('button', { name: '수업 종료 · 위키 업데이트' }).click();
+	await expect(finish.getByText('녹음된 강의 내용이 없어요', { exact: false })).toBeVisible();
+	expect(errors.filter((message) => !message.includes('422'))).toEqual([]);
+});
