@@ -1,5 +1,8 @@
 # AFKATHON 2026
 
+- [행사 페이지](https://gdg.community.dev/events/details/google-gdg-campus-korea-presents-2026-devfest-afk-away-from-keyboard/)
+- [심사 기준](https://web-three-steel-62.vercel.app/rubric)
+
 ## 개발 환경 설정
 
 ### 1. 저장소 만들기
