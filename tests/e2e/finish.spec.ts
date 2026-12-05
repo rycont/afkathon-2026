@@ -27,7 +27,11 @@ async function finishLecture(page: Page) {
 test('sample lecture finish shows wiki changes, three quizzes, and week 2 connections', async ({ page, request }) => {
 	const errors = trackConsoleErrors(page);
 	const finish = await finishLecture(page);
-	await expect(finish.getByRole('link', { name: '코스 위키 열기' })).toHaveAttribute('href', '/wiki');
+	await expect(finish.getByRole('link', { name: '코스 위키 열기' })).toHaveAttribute('href', '/courses/os/wiki');
+	await expect(finish.getByRole('link', { name: '프로세스', exact: true })).toHaveAttribute(
+		'href',
+		'/courses/os/wiki/concepts/process',
+	);
 	await expect(finish.getByRole('link', { name: '프로세스', exact: true })).toBeVisible();
 	await expect(finish.getByText('새로 추가').first()).toBeVisible();
 	await expect(finish.getByRole('heading', { name: '복습 퀴즈 3문항' })).toBeVisible();

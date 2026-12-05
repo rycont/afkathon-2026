@@ -26,7 +26,7 @@ const { week, sample } = Astro.props;
 			<section aria-labelledby="finish-wiki-heading">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<h3 id="finish-wiki-heading" class="text-lg font-semibold" tabindex="-1">갱신된 코스 위키</h3>
-					<a class="btn" data-size="sm" data-variant="outline" href="/wiki">코스 위키 열기</a>
+					<a class="btn" data-size="sm" data-variant="outline" href="/courses/os/wiki">코스 위키 열기</a>
 				</div>
 				<p class="mt-1 text-sm text-muted-foreground" data-summary></p>
 				<ul class="mt-3 grid gap-2 sm:grid-cols-2" data-changes></ul>
@@ -48,7 +48,7 @@ const { week, sample } = Astro.props;
 	<template data-change-template>
 		<li class="min-w-0 rounded-lg border p-3">
 			<div class="flex flex-wrap items-center gap-2">
-				<a class="font-medium underline underline-offset-2" href="/wiki" data-title></a>
+				<a class="font-medium underline underline-offset-2" href="/courses/os/wiki" data-title></a>
 				<span class="badge" data-change-kind></span>
 			</div>
 			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="위키 근거" data-evidence></ul>
@@ -79,9 +79,9 @@ const { week, sample } = Astro.props;
 	<template data-connection-template>
 		<li class="min-w-0 rounded-lg border bg-card p-3">
 			<p class="text-sm font-semibold">
-				<a class="underline underline-offset-2" href="/wiki" data-from></a>
+				<a class="underline underline-offset-2" href="/courses/os/wiki" data-from></a>
 				<span aria-hidden="true"> ↔ </span>
-				<a class="underline underline-offset-2" href="/wiki" data-to></a>
+				<a class="underline underline-offset-2" href="/courses/os/wiki" data-to></a>
 			</p>
 			<p class="mt-1 text-sm" data-message></p>
 			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence></ul>
@@ -138,7 +138,10 @@ const { week, sample } = Astro.props;
 			section.querySelector('[data-summary]')!.textContent = data.summary;
 			changes.replaceChildren(...data.changes.map((change) => {
 				const row = changeTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
-				row.querySelector('[data-title]')!.textContent = change.title;
+				const title = row.querySelector<HTMLAnchorElement>('[data-title]')!;
+				title.textContent = change.title;
+				// OKF path "course/concepts/pcb.md" -> wiki route "/courses/os/wiki/concepts/pcb" (#19).
+				title.href = `/courses/os/wiki/${change.path.replace(/^course\//, '').replace(/\.md$/, '')}`;
 				const badge = row.querySelector<HTMLElement>('[data-change-kind]')!;
 				badge.textContent = change.action === 'created' ? '새로 추가' : '보완';
 				badge.dataset.variant = change.action === 'created' ? 'secondary' : 'outline';
