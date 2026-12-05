@@ -56,7 +56,16 @@ test.describe('심사 봇 핵심 흐름', () => {
 		// 3단계: 수업 종료 · 위키 업데이트 → 위키 변경, 퀴즈 3문항, 2주차 연결
 		const finish = page.getByRole('button', { name: '수업 종료 · 위키 업데이트' });
 		await expectWithinFirst60(finish);
-		await finish.click();
+		const [finishResponse] = await Promise.all([
+			page.waitForResponse((response) =>
+				response.request().method() === 'POST' &&
+				new URL(response.url()).pathname === '/api/lectures/1/finish'),
+			finish.click(),
+		]);
+		expect(finishResponse.ok()).toBe(true);
+		const result = await finishResponse.json();
+		expect(result.saved).toBe(true);
+		expect(result.changes).not.toHaveLength(0);
 		const quiz = page.getByRole('region', { name: '복습 퀴즈 3문항' });
 		await expect(quiz).toBeVisible({ timeout: 30_000 });
 		await expect(quiz.locator('[data-questions] > li')).toHaveCount(3);

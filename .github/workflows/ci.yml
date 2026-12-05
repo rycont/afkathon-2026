@@ -1,6 +1,6 @@
 name: CI
 
-# Every commit: install -> local D1 migrations -> build -> E2E -> keep the build.
+# Every commit: install -> local D1 migrations -> build -> empty and seeded D1 E2E -> keep the build.
 # The `worker-build` artifact is uploaded only after E2E passed, so a dist that
 # reaches deploy (or anyone downloading it) has always been through E2E (#1).
 # On `main` pushes the verified artifact is deployed to Cloudflare Workers (#9).
@@ -48,6 +48,12 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Verify judge flow on empty D1
+        run: npm run test:e2e -- tests/e2e/judge-flow.spec.ts --grep '1→2→3단계'
+
+      - name: Seed sample data (local)
+        run: npm run db:seed:local
 
       - name: E2E
         run: npm run test:e2e
@@ -130,6 +136,10 @@ jobs:
       - name: Apply D1 migrations (remote)
         if: steps.gate.outputs.go == 'true'
         run: npx wrangler d1 migrations apply DB --remote
+
+      - name: Seed sample data (remote)
+        if: steps.gate.outputs.go == 'true'
+        run: npm run db:seed:remote
 
       - name: Download verified worker build
         if: steps.gate.outputs.go == 'true'

@@ -134,8 +134,8 @@ Windows에서 클라이언트가 `npx`를 찾지 못하면 `command`를 `cmd`로
 
 | 시점 | 잡 | 내용 |
 |---|---|---|
-| PR, `main` push, 수동 실행 | `E2E and build` | `npm ci` → `npx playwright install --with-deps chromium` → `npm run db:migrate:local` → `npm run build` → `npm run test:e2e` → 아티팩트 업로드 |
-| `main` push, 위 잡 통과 후 | `Deploy to Cloudflare Workers` | `wrangler d1 migrations apply DB --remote` → `worker-build` 아티팩트 복원 → `wrangler deploy` |
+| PR, `main` push, 수동 실행 | `E2E and build` | `npm ci` → `npx playwright install --with-deps chromium` → `npm run db:migrate:local` → `npm run build` → 빈 D1에서 심사 흐름 확인 → `npm run db:seed:local` → `npm run test:e2e` → 아티팩트 업로드 |
+| `main` push, 위 잡 통과 후 | `Deploy to Cloudflare Workers` | `wrangler d1 migrations apply DB --remote` → `npm run db:seed:remote` → `worker-build` 아티팩트 복원 → `wrangler deploy` |
 
 - `worker-build` 아티팩트(`dist/` + `.wrangler/deploy/`)는 E2E가 통과한 뒤에만 올라간다. 배포 잡은 다시 빌드하지 않고 이 아티팩트를 그대로 배포한다.
 - `playwright-report`, `screenshots` 아티팩트는 E2E가 실패해도 올라간다.
