@@ -15,8 +15,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Never cancel main: each commit there must end with a verdict.
+  # PRs: a new push replaces the previous run. Everything else gets its own
+  # group, because a shared group also cancels *pending* runs and every commit
+  # on main must end with a verdict.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
