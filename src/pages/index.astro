@@ -1,0 +1,44 @@
+---
+import { desc } from 'drizzle-orm';
+import IdeaForm from '../components/IdeaForm.astro';
+import IdeaList from '../components/IdeaList.astro';
+import SampleDataButton from '../components/SampleDataButton.astro';
+import { pickSampleIdea } from '../components/sample-ideas';
+import { db, ideas } from '../db';
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+
+const LIST_LIMIT = 50;
+
+const recentIdeas = await db
+	.select()
+	.from(ideas)
+	.orderBy(desc(ideas.createdAt), desc(ideas.id))
+	.limit(LIST_LIMIT);
+
+const sample = pickSampleIdea(recentIdeas.length);
+
+Astro.response.headers.set('cache-control', 'no-store');
+---
+
+<Layout title="아이디어 보드 · 떠오른 생각을 바로 기록하세요">
+	<main class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:py-12">
+		<header class="flex flex-col gap-4">
+			<div class="flex flex-col gap-2">
+				<span class="badge" data-variant="outline">학습 아이디어 기록</span>
+				<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">아이디어 보드</h1>
+				<p class="text-muted-foreground text-sm sm:text-base">
+					수업이나 공부 중에 떠오른 생각을 제목과 메모로 남겨 두세요. 저장하면 아래 목록에 바로 나타납니다.
+				</p>
+			</div>
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+				<SampleDataButton sample={sample} />
+				<p class="text-muted-foreground text-sm">버튼 한 번으로 예시 아이디어가 입력되고 저장됩니다.</p>
+			</div>
+		</header>
+
+		<IdeaForm />
+		<IdeaList ideas={recentIdeas} />
+	</main>
+</Layout>

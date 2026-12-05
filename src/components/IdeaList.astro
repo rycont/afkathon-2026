@@ -1,0 +1,76 @@
+---
+import type { Idea } from '../db/schema';
+
+interface Props {
+	ideas: Idea[];
+	now?: number;
+}
+
+const { ideas, now = Date.now() } = Astro.props;
+
+const RECENT_MS = 60_000;
+const dateFormat = new Intl.DateTimeFormat('ko-KR', {
+	timeZone: 'Asia/Seoul',
+	month: 'long',
+	day: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+	hour12: false,
+});
+---
+
+<section class="card" aria-labelledby="idea-list-title">
+	<header>
+		<h2 id="idea-list-title">최근 아이디어</h2>
+		<p>가장 최근에 저장한 아이디어가 맨 위에 표시됩니다.</p>
+		<div class="card-action">
+			<span class="badge" data-variant="secondary" data-testid="idea-count">{ideas.length}개</span>
+		</div>
+	</header>
+	<section>
+		{
+			ideas.length === 0 ? (
+				<div class="item-group" role="list" data-testid="idea-list">
+					<section class="empty rounded-lg border border-dashed px-4 py-10" role="listitem" data-testid="idea-empty">
+						<header>
+							<h3>아직 저장된 아이디어가 없어요</h3>
+							<p>
+								위의 "예시 데이터로 체험하기"를 누르거나, 제목을 입력하고 "아이디어 저장"을 눌러 첫 아이디어를 남겨
+								보세요.
+							</p>
+						</header>
+					</section>
+				</div>
+			) : (
+				<div class="item-group gap-3" role="list" data-testid="idea-list">
+					{ideas.map((idea, index) => (
+						<article class="item" data-variant="outline" role="listitem" data-testid="idea-item" data-idea-id={idea.id}>
+							<section class="min-w-0">
+								<h3 class="line-clamp-none break-words whitespace-normal" data-testid="idea-item-title">
+									{idea.title}
+								</h3>
+								{idea.notes && (
+									<p class="line-clamp-none break-words whitespace-pre-line" data-testid="idea-item-notes">
+										{idea.notes}
+									</p>
+								)}
+							</section>
+							<footer class="flex-wrap gap-2">
+								<time class="text-muted-foreground text-xs" datetime={new Date(idea.createdAt).toISOString()}>
+									{dateFormat.format(new Date(idea.createdAt))}
+								</time>
+								{index === 0 && now - idea.createdAt < RECENT_MS ? (
+									<span class="badge">방금 저장됨</span>
+								) : (
+									<span class="badge" data-variant="outline">
+										{idea.notes ? '메모 있음' : '제목만'}
+									</span>
+								)}
+							</footer>
+						</article>
+					))}
+				</div>
+			)
+		}
+	</section>
+</section>

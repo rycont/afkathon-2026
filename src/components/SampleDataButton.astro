@@ -1,0 +1,61 @@
+---
+import type { SampleIdea } from './sample-ideas';
+
+interface Props {
+	sample: SampleIdea;
+}
+
+const { sample } = Astro.props;
+---
+
+<form method="post" action="/api/ideas" data-sample-form>
+	<button
+		type="submit"
+		name="sample"
+		value="1"
+		class="btn w-full sm:w-auto"
+		data-size="lg"
+		data-testid="sample-data-button"
+		data-sample-title={sample.title}
+		data-sample-notes={sample.notes}
+	>
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			width="16"
+			height="16"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+			<path d="M20 3v4M22 5h-4M4 17v2M5 18H3"></path>
+		</svg>
+		예시 데이터로 체험하기
+	</button>
+</form>
+
+<script>
+	// Progressive enhancement: show the sample in the form fields, then save it
+	// through the regular form. Without this script the button posts `sample=1`.
+	const sampleForm = document.querySelector<HTMLFormElement>('[data-sample-form]');
+	const button = sampleForm?.querySelector<HTMLButtonElement>('[data-testid="sample-data-button"]');
+	const ideaForm = document.querySelector<HTMLFormElement>('[data-testid="idea-form"]');
+	const titleInput = ideaForm?.querySelector<HTMLInputElement>('[data-testid="idea-title-input"]');
+	const notesInput = ideaForm?.querySelector<HTMLTextAreaElement>('[data-testid="idea-notes-input"]');
+
+	if (sampleForm && button && ideaForm && titleInput && notesInput) {
+		sampleForm.addEventListener('submit', (event) => {
+			const title = button.dataset.sampleTitle;
+			if (!title) return;
+			event.preventDefault();
+			titleInput.value = title;
+			notesInput.value = button.dataset.sampleNotes ?? '';
+			button.setAttribute('aria-busy', 'true');
+			ideaForm.requestSubmit();
+		});
+	}
+</script>
