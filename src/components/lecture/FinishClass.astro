@@ -79,9 +79,9 @@ const { week, sample } = Astro.props;
 	<template data-connection-template>
 		<li class="min-w-0 rounded-lg border bg-card p-3">
 			<p class="text-sm font-semibold">
-				<a class="underline underline-offset-2" href="/courses/os/wiki" data-from></a>
+				<span data-from></span>
 				<span aria-hidden="true"> ↔ </span>
-				<a class="underline underline-offset-2" href="/courses/os/wiki" data-to></a>
+				<span data-to></span>
 			</p>
 			<p class="mt-1 text-sm" data-message></p>
 			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence></ul>
@@ -115,6 +115,10 @@ const { week, sample } = Astro.props;
 			return anchor;
 		}
 
+		function wikiHref(path: string): string {
+			return `/courses/os/wiki/${path.replace(/^course\//, '').replace(/\.md$/, '')}`;
+		}
+
 		function fillEvidence(row: Element, evidence: Evidence[]) {
 			const list = row.querySelector('[data-evidence]')!;
 			for (const entry of evidence) {
@@ -141,8 +145,7 @@ const { week, sample } = Astro.props;
 				const row = changeTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
 				const title = row.querySelector<HTMLAnchorElement>('[data-title]')!;
 				title.textContent = change.title;
-				// OKF path "course/concepts/pcb.md" -> wiki route "/courses/os/wiki/concepts/pcb" (#19).
-				title.href = `/courses/os/wiki/${change.path.replace(/^course\//, '').replace(/\.md$/, '')}`;
+				title.href = wikiHref(change.path);
 				const badge = row.querySelector<HTMLElement>('[data-change-kind]')!;
 				badge.textContent = { created: '새로 추가', refined: '보완', unchanged: '변경 없음' }[change.action];
 				badge.dataset.variant = change.action === 'created' ? 'secondary' : 'outline';
@@ -179,8 +182,12 @@ const { week, sample } = Astro.props;
 				preview.querySelector('[data-preview-message]')!.textContent = data.preview.message;
 				connections.replaceChildren(...data.preview.connections.map((connection) => {
 					const row = connectionTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
-					row.querySelector('[data-from]')!.textContent = connection.from;
-					row.querySelector('[data-to]')!.textContent = connection.to;
+					for (const side of ['from', 'to'] as const) {
+						const { concept, path, linked } = connection[side];
+						const label = row.querySelector(`[data-${side}]`)!;
+						if (linked) label.appendChild(link(concept, wikiHref(path)));
+						else label.textContent = concept;
+					}
 					row.querySelector('[data-message]')!.textContent = connection.message;
 					fillEvidence(row, connection.evidence);
 					return row;

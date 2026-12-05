@@ -57,6 +57,17 @@ test('sample lecture finish shows wiki changes, three quizzes, and week 2 connec
 	expect(files.some(({ path }) => path === 'course/lectures/week01.md')).toBe(true);
 	expect(new Set(files.map(({ path }) => path)).size).toBe(files.length);
 	expect(files.every(({ path }) => /^(?:course\/(?:concepts|lectures)\/)?[\w-]+\.md$/.test(path))).toBe(true);
+	const preview = finish.locator('[data-preview]');
+	await expect(preview.getByRole('link', { name: '프로세스 상태', exact: true })).toHaveAttribute(
+		'href', '/courses/os/wiki/concepts/process-state',
+	);
+	const scheduler = preview.getByRole('link', { name: 'CPU 스케줄러', exact: true });
+	if (files.some(({ path }) => path === 'course/concepts/cpu-scheduler.md')) {
+		await expect(scheduler.first()).toHaveAttribute('href', '/courses/os/wiki/concepts/cpu-scheduler');
+	} else {
+		await expect(scheduler).toHaveCount(0);
+		await expect(preview.getByText('CPU 스케줄러', { exact: true }).first()).toBeVisible();
+	}
 
 	if (process.env.FINISH_SCREENSHOTS === '1') {
 		await page.screenshot({ path: 'docs/screenshots/finish.png', fullPage: true, animations: 'disabled' });

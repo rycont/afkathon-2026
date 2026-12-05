@@ -37,15 +37,21 @@ export function finishFixtures(week: number) {
 			questions: quiz.questions,
 			concepts: wiki.changes.map(({ path }) => parseOkf(files.get(path)!)),
 		},
-		preview: week === 1 ? {
-			message: week01Wiki.nextWeekPreview.message,
-			connections: week02Connections.connections.map(({ from, to, message, evidence }) => ({
-				from: from.concept,
-				to: to.concept,
-				message,
-				evidence,
-			})),
-		} : null,
+	};
+}
+
+export function nextWeekPreview(week: number, savedPaths: Iterable<string>) {
+	if (week !== 1) return null;
+	// The course wiki overlays D1 rows on the bundled week 1 entries.
+	const available = new Set([...sampleOkfFiles(1).map(({ path }) => path), ...savedPaths]);
+	return {
+		message: week01Wiki.nextWeekPreview.message,
+		connections: week02Connections.connections.map(({ from, to, message, evidence }) => ({
+			from: { ...from, linked: available.has(from.path) },
+			to: { ...to, linked: available.has(to.path) },
+			message,
+			evidence,
+		})),
 	};
 }
 
@@ -67,7 +73,7 @@ export type FinishResult = {
 		evidence: Evidence[];
 	}[];
 	questions: QuizQuestion[];
-	preview: ReturnType<typeof finishFixtures>['preview'];
+	preview: ReturnType<typeof nextWeekPreview>;
 };
 
 type ConceptUpdate = {

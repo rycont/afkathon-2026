@@ -4,7 +4,7 @@ import { concepts, courses, db, lectures, transcriptChunks, type Concept } from 
 import { gemini } from '../../../../lib/gemini-env';
 import { mergeOkf, type OkfDocument } from '../../../../lib/okf';
 import {
-	demoCourse, finishFixtures, finishSchema, generatedDocuments, timestamp, validateFinish,
+	demoCourse, finishFixtures, finishSchema, generatedDocuments, nextWeekPreview, timestamp, validateFinish,
 	type FinishResult, type GeneratedFinish,
 } from '../../../../lib/okf-finish';
 import { replaceLectureQuizzes } from '../../../../lib/okf-quizzes';
@@ -158,7 +158,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 		summary,
 		changes,
 		questions: data.questions,
-		preview: fixtures.preview,
+		preview: nextWeekPreview(week, [...current.keys(), ...changes.map(({ path }) => path)]),
 	};
 	return Response.json(result, { headers });
 };
