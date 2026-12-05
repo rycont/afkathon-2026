@@ -36,6 +36,7 @@ test('replacing reworded quiz questions stores exactly one set for the lecture',
 	} as unknown as D1Database;
 	const db = drizzle(binding);
 	const questions = (start: number) => [start, start + 1, start + 2].map((number) => ({
+		id: `sample-q${number}`,
 		question: `복습 문항 ${number}`,
 		choices: ['준비', '대기'],
 		answer: 0,

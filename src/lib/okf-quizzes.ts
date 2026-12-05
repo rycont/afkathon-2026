@@ -8,6 +8,8 @@ export async function replaceLectureQuizzes(db: DrizzleD1Database, lectureId: nu
 	if (questions.length !== 3) throw new Error('Expected three review questions');
 	await db.batch([
 		db.delete(quizzes).where(eq(quizzes.lectureId, lectureId)),
-		db.insert(quizzes).values(questions.map((question) => ({ ...question, lectureId }))),
+		db.insert(quizzes).values(questions.map(({ question, choices, answer, explanation, evidence }) => ({
+			lectureId, question, choices, answer, explanation, evidence,
+		}))),
 	]);
 }
