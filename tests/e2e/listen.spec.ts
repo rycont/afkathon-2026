@@ -12,7 +12,7 @@ test('replays the lecture in order alongside the aligned slides', async ({ page 
 	await expect(page.locator('#slide-2')).toHaveAttribute('aria-current', 'true');
 	await expect(page.locator('#chunk-2')).toBeVisible({ timeout: 5000 });
 	await expect(page.locator('#slide-6')).toHaveAttribute('aria-current', 'true');
-	await expect(page.getByRole('list', { name: '강의 전사' }).locator('[data-range]'))
+	await expect(page.getByRole('list', { name: '강의 전사', exact: true }).locator('[data-range]'))
 		.toHaveText(['00:00–00:30', '00:28–00:58', '00:56–01:23']);
 	await expect(page.locator('#slide-6 img')).toHaveJSProperty('complete', true);
 	expect(await page.locator('#slide-6 img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
@@ -67,4 +67,20 @@ test('serves the precomputed fallback to sample API requests', async ({ request,
 		source: 'fallback',
 		saved: false,
 	});
+});
+
+test('rejects oversized uploads and files that only claim to be WAV', async ({ request, baseURL }) => {
+	const headers = sameOriginHeaders(baseURL);
+	async function upload(size: number) {
+		return request.post('/api/lectures/1/chunks', {
+			headers,
+			multipart: {
+				chunk_index: '0',
+				end: '30',
+				audio: { name: 'lecture.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(size) },
+			},
+		});
+	}
+	expect((await upload(1_170_000)).status()).toBe(413);
+	expect((await upload(120)).status()).toBe(400);
 });
