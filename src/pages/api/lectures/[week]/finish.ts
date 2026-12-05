@@ -123,6 +123,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 		}));
 
 	const changes: FinishResult['changes'] = [];
+	let saved = false;
 	if (lecture) {
 		const [wikiWrites, quizWrite] = await Promise.all([
 			Promise.allSettled(updates.map(async ({ document, evidence }) => ({
@@ -132,7 +133,9 @@ export const POST: APIRoute = async ({ params, request }) => {
 			}))),
 			Promise.allSettled([replaceLectureQuizzes(db, lecture.id, data.questions)]),
 		]);
-		for (const write of [...wikiWrites, ...quizWrite]) {
+		const writes = [...wikiWrites, ...quizWrite];
+		saved = writes.every(({ status }) => status === 'fulfilled');
+		for (const write of writes) {
 			if (write.status === 'rejected') console.warn('[finish] Unable to save lecture result', write.reason);
 		}
 		for (const write of wikiWrites) {
@@ -142,10 +145,16 @@ export const POST: APIRoute = async ({ params, request }) => {
 
 	const created = changes.filter(({ action }) => action === 'created').length;
 	const refined = changes.filter(({ action }) => action === 'refined').length;
-	const summary = created || refined
-		? `위키 문서 ${created}개를 새로 추가하고 ${refined}개를 보완했습니다.`
-		: '기존 위키 문서에 변경 사항이 없습니다.';
+	let summary = '이번에는 코스 위키를 저장하지 못했습니다.';
+	if (saved) {
+		const counts = [
+			created ? `${created}개 새로 추가` : '',
+			refined ? `${refined}개 보완` : '',
+		].filter(Boolean);
+		summary = counts.length ? `위키 문서 ${counts.join(' · ')}` : '기존 위키 문서에 변경 사항이 없습니다.';
+	}
 	const result: FinishResult = {
+		saved,
 		summary,
 		changes,
 		questions: data.questions,

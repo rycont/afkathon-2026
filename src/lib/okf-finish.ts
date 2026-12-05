@@ -58,6 +58,7 @@ export type QuizQuestion = {
 };
 
 export type FinishResult = {
+	saved: boolean;
 	summary: string;
 	changes: {
 		path: string;

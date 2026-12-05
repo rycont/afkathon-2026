@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { trackConsoleErrors } from './helpers';
+import type { FinishResult } from '../../src/lib/okf-finish';
 
 async function finishLecture(page: Page) {
 	await page.goto('/lecture/1?sample=1');
@@ -14,22 +15,29 @@ async function finishLecture(page: Page) {
 
 	const finish = page.locator('[data-component="FinishClass"]');
 	const button = finish.getByRole('button', { name: '수업 종료 · 위키 업데이트' });
-	const [request] = await Promise.all([
-		page.waitForRequest((request) =>
-			request.method() === 'POST' && new URL(request.url()).pathname === '/api/lectures/1/finish'),
+	const [response] = await Promise.all([
+		page.waitForResponse((response) =>
+			response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/lectures/1/finish'),
 		button.click(),
 	]);
-	expect(request.postDataJSON()).toEqual({ note, sample: true });
-	await expect(finish.getByRole('heading', { name: '갱신된 코스 위키' })).toBeVisible();
-	return finish;
+	expect(response.request().postDataJSON()).toEqual({ note, sample: true });
+	await expect(finish.getByRole('heading', { name: '코스 위키', exact: true })).toBeVisible();
+	return { finish, data: await response.json() as FinishResult };
 }
 
 test('sample lecture finish shows wiki changes, three quizzes, and week 2 connections', async ({ page, request }) => {
 	const errors = trackConsoleErrors(page);
-	const finish = await finishLecture(page);
+	const { finish, data } = await finishLecture(page);
 	await expect(finish.getByRole('link', { name: '코스 위키 열기' })).toHaveAttribute('href', '/courses/os/wiki');
 	const process = finish.getByRole('link', { name: '프로세스', exact: true });
-	if (await process.count()) await expect(process).toHaveAttribute('href', '/courses/os/wiki/concepts/process');
+	if (data.saved) {
+		await expect(process).toHaveAttribute('href', '/courses/os/wiki/concepts/process');
+		await expect(finish.getByRole('status')).toHaveText('수업 정리가 완료되었습니다.');
+	} else {
+		await expect(finish.getByText('이번에는 코스 위키를 저장하지 못했습니다.')).toBeVisible();
+		await expect(process).toHaveCount(0);
+		await expect(finish.getByRole('status')).toBeHidden();
+	}
 	await expect(finish.getByRole('heading', { name: '복습 퀴즈 3문항' })).toBeVisible();
 	await expect(finish.getByRole('button', { name: '정답과 근거 보기' })).toHaveCount(3);
 	await expect(finish.getByText('정답 · 준비(ready)')).toBeHidden();
@@ -58,7 +66,7 @@ test('sample lecture finish shows wiki changes, three quizzes, and week 2 connec
 test('sample lecture finish fits a 390px screen', async ({ page }) => {
 	const errors = trackConsoleErrors(page);
 	await page.setViewportSize({ width: 390, height: 844 });
-	const finish = await finishLecture(page);
+	const { finish } = await finishLecture(page);
 	await finish.getByRole('button', { name: '정답과 근거 보기' }).first().click();
 	await expect(finish.getByText('정답 · 준비(ready)')).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

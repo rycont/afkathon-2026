@@ -25,7 +25,7 @@ const { week, sample } = Astro.props;
 		<div class="mt-6 space-y-6" data-result hidden>
 			<section aria-labelledby="finish-wiki-heading">
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<h3 id="finish-wiki-heading" class="text-lg font-semibold" tabindex="-1">갱신된 코스 위키</h3>
+					<h3 id="finish-wiki-heading" class="text-lg font-semibold" tabindex="-1">코스 위키</h3>
 					<a class="btn" data-size="sm" data-variant="outline" href="/courses/os/wiki">코스 위키 열기</a>
 				</div>
 				<p class="mt-1 text-sm text-muted-foreground" data-summary></p>
@@ -136,7 +136,8 @@ const { week, sample } = Astro.props;
 
 		function render(data: FinishResult) {
 			section.querySelector('[data-summary]')!.textContent = data.summary;
-			changes.replaceChildren(...data.changes.map((change) => {
+			const visibleChanges = data.saved ? data.changes : [];
+			changes.replaceChildren(...visibleChanges.map((change) => {
 				const row = changeTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
 				const title = row.querySelector<HTMLAnchorElement>('[data-title]')!;
 				title.textContent = change.title;
@@ -200,8 +201,10 @@ const { week, sample } = Astro.props;
 					body: JSON.stringify({ note: note?.value ?? '', sample }),
 				});
 				if (!response.ok) throw new Error('Finish request failed');
-				render(await response.json() as FinishResult);
-				status.textContent = '수업 정리가 완료되었습니다.';
+				const data = await response.json() as FinishResult;
+				render(data);
+				status.hidden = !data.saved;
+				status.textContent = data.saved ? '수업 정리가 완료되었습니다.' : '';
 				section.querySelector<HTMLElement>('#finish-wiki-heading')!.focus();
 			} catch {
 				status.textContent = '수업 정리를 완료하지 못했습니다. 다시 시도해 주세요.';
