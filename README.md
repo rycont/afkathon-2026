@@ -107,7 +107,6 @@ Windows에서 클라이언트가 `npx`를 찾지 못하면 `command`를 `cmd`로
 - `worker-build` 아티팩트(`dist/` + `.wrangler/deploy/`)는 E2E가 통과한 뒤에만 올라간다. 배포 잡은 다시 빌드하지 않고 이 아티팩트를 그대로 배포한다.
 - `playwright-report`, `screenshots` 아티팩트는 E2E가 실패해도 올라간다.
 - 아래 시크릿 두 개가 없으면 배포 잡은 경고(`Deploy skipped`)만 남기고 성공으로 끝난다. 검증 잡 결과에는 영향이 없다.
-- `package.json`에 해당 npm 스크립트가 아직 없는 단계는 경고와 함께 건너뛰고, 스크립트가 추가되면 자동으로 실행된다.
 - 배포된 주소는 배포 잡의 Summary와 `Deploy` 단계 로그에 나온다.
 
 ### 1회 준비 절차 (사람이 한 번만)

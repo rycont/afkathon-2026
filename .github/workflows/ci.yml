@@ -27,71 +27,31 @@ jobs:
     name: E2E and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      built: ${{ steps.detect.outputs.build }}
     steps:
       - uses: actions/checkout@v7
 
-      # Several issues land on main independently. A step whose npm script or
-      # config does not exist yet is skipped with a warning instead of failing,
-      # and turns on by itself as soon as the script appears in package.json.
-      - name: Detect what the repository provides
-        id: detect
-        run: |
-          node <<'EOF'
-          const fs = require('node:fs');
-          const out = [];
-          const set = (key, value) => out.push(`${key}=${value ? 'true' : 'false'}`);
-          const hasPkg = fs.existsSync('package.json');
-          const pkg = hasPkg ? JSON.parse(fs.readFileSync('package.json', 'utf8')) : {};
-          const scripts = pkg.scripts ?? {};
-          const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-          set('pkg', hasPkg);
-          set('lock', fs.existsSync('package-lock.json'));
-          set('build', scripts.build);
-          set('migrate', scripts['db:migrate:local']);
-          set('e2e', scripts['test:e2e']);
-          set('playwright', deps['@playwright/test']);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, out.join('\n') + '\n');
-          console.log(out.join('\n'));
-          const warn = (ok, msg) => ok || console.log(`::warning title=CI step skipped::${msg}`);
-          warn(hasPkg, 'package.json is not on this commit yet (#4); install, build and E2E are skipped.');
-          if (hasPkg) {
-            warn(scripts['db:migrate:local'], 'npm script "db:migrate:local" is missing (#5); local D1 migrations are skipped.');
-            warn(scripts.build, 'npm script "build" is missing (#4); build is skipped and nothing can be deployed.');
-            warn(scripts['test:e2e'], 'npm script "test:e2e" is missing (#7); E2E is skipped.');
-          }
-          EOF
-
       - uses: actions/setup-node@v7
-        if: steps.detect.outputs.pkg == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: ${{ steps.detect.outputs.lock == 'true' && 'npm' || '' }}
+          cache: npm
 
       - name: Install dependencies
-        if: steps.detect.outputs.pkg == 'true'
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        run: npm ci
 
       - name: Install Playwright browser
-        if: steps.detect.outputs.playwright == 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Apply D1 migrations (local)
-        if: steps.detect.outputs.migrate == 'true'
         run: npm run db:migrate:local
 
       - name: Build
-        if: steps.detect.outputs.build == 'true'
         run: npm run build
 
       - name: E2E
-        if: steps.detect.outputs.e2e == 'true'
         run: npm run test:e2e
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() && steps.detect.outputs.e2e == 'true' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
@@ -102,7 +62,7 @@ jobs:
           retention-days: 14
 
       - name: Upload screenshots
-        if: ${{ !cancelled() && steps.detect.outputs.e2e == 'true' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
@@ -114,7 +74,6 @@ jobs:
       # dist + .wrangler/deploy is exactly what `wrangler deploy` needs: the
       # adapter writes .wrangler/deploy/config.json pointing into dist/.
       - name: Upload worker build
-        if: steps.detect.outputs.build == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: worker-build
@@ -140,16 +99,10 @@ jobs:
     steps:
       - name: Check deploy prerequisites
         id: gate
-        env:
-          BUILT: ${{ needs.verify.outputs.built }}
         run: |
           go=true
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning title=Deploy skipped::Repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set. See README > 배포."
-            go=false
-          fi
-          if [ "$BUILT" != "true" ]; then
-            echo "::warning title=Deploy skipped::The verify job produced no worker-build artifact (no build script yet)."
             go=false
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
