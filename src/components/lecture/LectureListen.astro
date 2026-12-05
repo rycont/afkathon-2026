@@ -1,12 +1,242 @@
 ---
-// Owner: #15 함께 듣기: 슬라이드 + 30초 전사 청크 (심사 1단계)
-// Placeholder from the parallel-work skeleton; the owning issue replaces this file.
+import { sampleLecture } from '../../lib/listen-sample';
+
 interface Props {
 	week: number;
 	sample: boolean;
 }
 
 const { week, sample } = Astro.props;
+const lecture = sampleLecture(week);
+if (!lecture) throw new Error('Unknown lecture week');
+const slidePath = `/sample/week${String(week).padStart(2, '0')}`;
+const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 ---
 
-<section data-component="LectureListen" data-week={week} data-sample={sample ? "1" : "0"}></section>
+<section id="lecture-listen" aria-labelledby="lecture-title" data-week={week} data-sample={sample ? '1' : '0'} class="space-y-5">
+	<header class="flex flex-wrap items-end justify-between gap-4">
+		<div class="space-y-2">
+			<p class="text-sm font-medium text-muted-foreground">{lecture.course} · {week}주차</p>
+			<h1 id="lecture-title" class="text-3xl font-semibold tracking-tight">{lecture.title}</h1>
+		</div>
+		{sample ? (
+			<span class="badge" data-variant="secondary">예시 수업</span>
+		) : (
+			<div class="flex flex-wrap gap-2">
+				<a class="btn" data-variant="outline" href={`/lecture/${week}?sample=1`}>예시 데이터로 체험하기</a>
+				<button class="btn" type="button" data-record>수업 듣기 시작</button>
+			</div>
+		)}
+	</header>
+
+	<div class="grid items-start gap-4 md:grid-cols-2">
+		<div class="card min-w-0">
+			<header>
+				<h2>강의 슬라이드</h2>
+			</header>
+			<section class="space-y-3">
+				{lecture.slides.map(({ n, title }) => (
+					<figure id={`slide-${n}`} data-slide={n} hidden={n !== initialSlide}
+						aria-current={n === initialSlide ? 'true' : undefined}
+						class="scroll-mt-4 overflow-hidden rounded-lg border border-blue-400/70 bg-card">
+						<img src={`${slidePath}/slide-${String(n).padStart(2, '0')}.svg`} alt={title}
+							width="1280" height="720" class="block h-auto w-full bg-white" />
+						<figcaption class="flex items-center gap-2 border-t px-3 py-2 text-sm font-medium">
+							<span class="badge" data-variant="secondary">{n} / {lecture.slides.length}</span>
+							{title}
+						</figcaption>
+					</figure>
+				))}
+				<div class="flex justify-between gap-2">
+					<button class="btn" data-variant="outline" data-size="sm" type="button" data-slide-step="-1"
+						disabled={initialSlide === 1}>이전 슬라이드</button>
+					<button class="btn" data-variant="outline" data-size="sm" type="button" data-slide-step="1"
+						disabled={initialSlide === lecture.slides.length}>다음 슬라이드</button>
+				</div>
+			</section>
+			{sample && (
+				<footer>
+					<audio aria-label="예시 강의 음성" class="w-full min-w-0" controls preload="metadata" src={lecture.audio}></audio>
+				</footer>
+			)}
+		</div>
+
+		<div class="card min-w-0">
+			<header>
+				<h2>함께 듣기</h2>
+				<p role="status" data-listen-status>
+					{sample ? '예시 강의의 전사를 재생하고 있어요.' : '마이크로 듣고 30초마다 전사를 표시합니다.'}
+				</p>
+			</header>
+			<section>
+				<ol data-transcript class="divide-y" aria-label="강의 전사">
+					{sample && lecture.chunks.map((chunk) => (
+						<li id={`chunk-${chunk.index}`} data-chunk-slide={chunk.slide} hidden={chunk.index > 0}
+							class="scroll-mt-4 space-y-2 py-3 first:pt-0 last:pb-0">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="badge tabular-nums" data-variant="secondary" data-range>{chunk.range}</span>
+								<a class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
+									href={`#slide-${chunk.slide}`} data-chunk-link>{chunk.slide}번 슬라이드</a>
+							</div>
+							<p class="text-sm leading-relaxed" data-chunk-text>{chunk.text}</p>
+						</li>
+					))}
+				</ol>
+				{!sample && (
+					<template data-chunk-template>
+						<li class="scroll-mt-4 space-y-2 py-3 first:pt-0 last:pb-0">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<span class="badge tabular-nums" data-variant="secondary" data-range></span>
+								<a class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300" data-chunk-link></a>
+							</div>
+							<p class="text-sm leading-relaxed" data-chunk-text></p>
+						</li>
+					</template>
+				)}
+			</section>
+		</div>
+	</div>
+</section>
+
+<script>
+	import { chunkRange, type ListenChunk } from '../../lib/listen';
+	import { recordLecture } from '../../lib/listen-recorder';
+
+	const root = document.querySelector<HTMLElement>('#lecture-listen')!;
+	const status = root.querySelector<HTMLElement>('[data-listen-status]')!;
+	const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
+	const slideButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-slide-step]')];
+	const transcript = root.querySelector<HTMLOListElement>('[data-transcript]')!;
+	let current = Number(slides.find((slide) => !slide.hidden)?.dataset.slide);
+	let manuallySelected = false;
+
+	function showSlide(number: number) {
+		if (!slides.some((slide) => Number(slide.dataset.slide) === number)) return;
+		current = number;
+		for (const slide of slides) {
+			slide.hidden = Number(slide.dataset.slide) !== current;
+			if (slide.hidden) slide.removeAttribute('aria-current');
+			else slide.setAttribute('aria-current', 'true');
+		}
+		for (const button of slideButtons) {
+			const target = current + Number(button.dataset.slideStep);
+			button.disabled = target < 1 || target > slides.length;
+		}
+	}
+
+	function selectAnchor(hash: string) {
+		const slide = hash.match(/^#slide-(\d+)$/);
+		const chunk = hash.match(/^#chunk-(\d+)$/);
+		const target = chunk && document.getElementById(`chunk-${chunk[1]}`);
+		if (!slide && !target) return;
+		manuallySelected = true;
+		if (target) target.hidden = false;
+		showSlide(Number(slide ? slide[1] : target && target.dataset.chunkSlide));
+	}
+
+	for (const button of slideButtons) {
+		button.addEventListener('click', () => {
+			manuallySelected = true;
+			showSlide(current + Number(button.dataset.slideStep));
+		});
+	}
+	// Evidence links elsewhere on the lecture page use these same anchors.
+	document.addEventListener('click', (event) => {
+		const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+		if (link) selectAnchor(link.hash);
+	});
+	window.addEventListener('hashchange', () => selectAnchor(location.hash));
+	selectAnchor(location.hash);
+	if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+
+	if (root.dataset.sample === '1') {
+		const chunks = [...transcript.querySelectorAll<HTMLElement>('[data-chunk-slide]')];
+		chunks.forEach((chunk, index) => {
+			if (index === 0) return;
+			window.setTimeout(() => {
+				chunk.hidden = false;
+				if (!manuallySelected) showSlide(Number(chunk.dataset.chunkSlide));
+				if (index === chunks.length - 1) status.textContent = '예시 강의 전사가 완료되었어요.';
+			}, index * 1000);
+		});
+	} else {
+		const button = root.querySelector<HTMLButtonElement>('[data-record]')!;
+		const template = root.querySelector<HTMLTemplateElement>('[data-chunk-template]')!;
+		let stop: ReturnType<typeof recordLecture> | undefined;
+		let failed = false;
+		let allSaved = true;
+		let previous = '';
+
+		function finish(message: string) {
+			status.textContent = message;
+			stop = undefined;
+			button.textContent = '수업 듣기 시작';
+			button.disabled = false;
+		}
+
+		async function upload(index: number, end: number, audio: Blob) {
+			const form = new FormData();
+			form.set('chunk_index', String(index));
+			form.set('end', String(end));
+			form.set('audio', audio, 'lecture.wav');
+			form.set('previous', previous);
+			const response = await fetch(`/api/lectures/${root.dataset.week}/chunks`, {
+				method: 'POST',
+				body: form,
+				signal: AbortSignal.timeout(20_000),
+			});
+			if (!response.ok) throw new Error('전사 요청 실패');
+			const { data, saved } = await response.json() as { data: ListenChunk; saved: boolean };
+			previous = data.text;
+			allSaved &&= saved;
+
+			const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+			item.id = `chunk-${data.index}`;
+			item.dataset.chunkSlide = String(data.slide);
+			item.querySelector('[data-range]')!.textContent = chunkRange(data.start, data.end);
+			item.querySelector('[data-chunk-text]')!.textContent = data.text || '이 구간에서 말소리가 들리지 않았어요.';
+			const link = item.querySelector<HTMLAnchorElement>('[data-chunk-link]')!;
+			link.href = `#slide-${data.slide}`;
+			link.textContent = `${data.slide}번 슬라이드`;
+			transcript.appendChild(item);
+			showSlide(data.slide);
+		}
+
+		button.addEventListener('click', async () => {
+			button.disabled = true;
+			if (stop) {
+				status.textContent = '마지막 녹음 구간을 전사하고 있어요.';
+				await stop().catch(() => {});
+				if (!failed) finish(allSaved ? '녹음이 끝났어요.' : '녹음이 끝났어요. 저장하지 못한 전사는 이 화면에서 확인할 수 있어요.');
+				return;
+			}
+			if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+				finish('이 브라우저에서는 마이크 녹음을 사용할 수 없어요.');
+				return;
+			}
+			status.textContent = '마이크 권한을 확인하고 있어요.';
+			let stream: MediaStream | undefined;
+			try {
+				stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+				previous = '';
+				allSaved = true;
+				failed = false;
+				stop = recordLecture(stream, upload, () => {
+					failed = true;
+					finish('녹음 또는 전사가 중단되었어요. 잠시 후 다시 시도해 주세요.');
+				});
+				transcript.replaceChildren();
+				showSlide(1);
+				status.textContent = '수업을 녹음하고 있어요. 첫 전사는 약 30초 뒤에 표시됩니다.';
+				button.textContent = '녹음 종료';
+				button.disabled = false;
+			} catch (error) {
+				stream?.getTracks().forEach((track) => track.stop());
+				const denied = error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name);
+				finish(denied ? '마이크 권한이 거부되었어요. 브라우저 설정에서 마이크를 허용해 주세요.' :
+					'마이크를 시작할 수 없어요. 연결을 확인하고 다시 시도해 주세요.');
+			}
+		});
+		window.addEventListener('pagehide', () => { if (stop) void stop().catch(() => {}); });
+	}
+</script>

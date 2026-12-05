@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+import { sameOriginHeaders, trackConsoleErrors } from './helpers';
+
+const lecture = '/lecture/1?sample=1';
+
+test('replays the lecture in order alongside the aligned slides', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	await page.goto(lecture);
+	await expect(page.getByRole('heading', { name: '프로세스와 스레드' })).toBeVisible();
+	await expect(page.locator('#chunk-0')).toBeVisible();
+	await expect(page.locator('#chunk-1')).toBeHidden();
+	await expect(page.locator('#slide-2')).toHaveAttribute('aria-current', 'true');
+	await expect(page.locator('#chunk-2')).toBeVisible({ timeout: 5000 });
+	await expect(page.locator('#slide-6')).toHaveAttribute('aria-current', 'true');
+	await expect(page.getByRole('list', { name: '강의 전사' }).locator('[data-range]'))
+		.toHaveText(['00:00–00:30', '00:28–00:58', '00:56–01:23']);
+	await expect(page.locator('#slide-6 img')).toHaveJSProperty('complete', true);
+	expect(await page.locator('#slide-6 img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+	await expect.poll(() => page.locator('audio').evaluate((audio: HTMLAudioElement) => audio.duration))
+		.toBeGreaterThan(80);
+	if (process.env.LISTEN_SCREENSHOTS === '1') {
+		await page.screenshot({ path: 'docs/screenshots/listen.png', fullPage: true });
+	}
+	await page.locator('#chunk-1').getByRole('link', { name: '5번 슬라이드' }).click();
+	await expect(page.locator('#slide-5')).toBeVisible();
+	await expect(page).toHaveURL(/#slide-5$/);
+	expect(errors).toEqual([]);
+});
+
+test('stacks the same lecture at 390px', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(lecture);
+	await expect(page.locator('#chunk-2')).toBeVisible({ timeout: 5000 });
+	const slides = await page.getByRole('heading', { name: '강의 슬라이드' }).boundingBox();
+	const transcript = await page.getByRole('heading', { name: '함께 듣기' }).boundingBox();
+	expect(transcript!.y).toBeGreaterThan(slides!.y);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+	if (process.env.LISTEN_SCREENSHOTS === '1') {
+		await page.screenshot({ path: 'docs/screenshots/listen-mobile.png', fullPage: true });
+	}
+	expect(errors).toEqual([]);
+});
+
+test('explains microphone permission denial and keeps the sample link available', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	await page.addInitScript(() => {
+		navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+	});
+	await page.goto('/lecture/1');
+	await page.getByRole('button', { name: '수업 듣기 시작' }).click();
+	await expect(page.locator('[data-listen-status]')).toContainText('마이크 권한이 거부되었어요.');
+	await page.getByRole('link', { name: '예시 데이터로 체험하기' }).click();
+	await expect(page).toHaveURL(lecture);
+	await expect(page.locator('#chunk-2')).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('serves the precomputed fallback to sample API requests', async ({ request, baseURL }) => {
+	const response = await request.post('/api/lectures/1/chunks?sample=1', {
+		headers: sameOriginHeaders(baseURL),
+		multipart: { chunk_index: '1' },
+	});
+	await expect(response).toBeOK();
+	expect(await response.json()).toMatchObject({
+		data: { index: 1, start: 28, end: 58, slide: 5 },
+		source: 'fallback',
+		saved: false,
+	});
+});
