@@ -9,3 +9,11 @@ export function trackConsoleErrors(page: Page): string[] {
 	page.on('pageerror', (error) => errors.push(error.message));
 	return errors;
 }
+
+/**
+ * Astro rejects cross-site POSTs (security.checkOrigin), and Playwright's request
+ * context sends no Origin header on its own, so direct API calls set it.
+ */
+export function sameOriginHeaders(baseURL: string | undefined): Record<string, string> {
+	return { Origin: new URL(baseURL ?? 'http://localhost:4321').origin };
+}
