@@ -31,8 +31,10 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 	</header>
 	<slot name="below-title" />
 
-	<div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[2fr_1fr]">
-		<div class="card min-w-0">
+	<!-- #53: notes sit in the right column under the transcript, and on wide screens the slide
+	     stays in view while the student writes. DOM order is unchanged: slide, transcript, notes. -->
+	<div class="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[3fr_2fr]">
+		<div class="card min-w-0 md:sticky md:top-4">
 			<header>
 				<h2>강의 슬라이드</h2>
 			</header>
@@ -66,6 +68,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			)}
 		</div>
 
+		<div class="flex min-w-0 flex-col gap-4">
 		<div class="card min-w-0">
 			<header>
 				<h2>함께 듣기</h2>
@@ -74,7 +77,8 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 				</p>
 			</header>
 			<section>
-				<ol data-transcript class="divide-y" aria-label="강의 전사">
+				<!-- A real lecture adds ~180 chunks; on wide screens the transcript scrolls so the notes below stay close. -->
+				<ol data-transcript class="divide-y md:max-h-80 md:overflow-y-auto md:pe-2" aria-label="강의 전사" tabindex="0">
 					{sample && lecture.chunks.map((chunk) => (
 						<li id={`chunk-${chunk.index}`} data-chunk-slide={chunk.slide} hidden={chunk.index > 0}
 							class="scroll-mt-4 space-y-2 py-3 first:pt-0 last:pb-0">
@@ -99,6 +103,8 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 					</template>
 				)}
 			</section>
+		</div>
+		<slot name="beside" />
 		</div>
 	</div>
 </section>
@@ -176,6 +182,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			if (index === 0) return;
 			window.setTimeout(() => {
 				chunk.hidden = false;
+				transcript.scrollTop = transcript.scrollHeight;
 				if (!manuallySelected) showSlide(Number(chunk.dataset.chunkSlide));
 				if (index === chunks.length - 1) status.textContent = '예시 강의 전사가 완료되었어요.';
 			}, index * 1000);
@@ -208,6 +215,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			text.textContent = '전사를 기다리고 있어요.';
 			const link = item.querySelector<HTMLAnchorElement>('[data-chunk-link]')!;
 			transcript.appendChild(item);
+			transcript.scrollTop = transcript.scrollHeight;
 
 			queue = queue.then(async () => {
 				text.textContent = '이 구간을 전사하고 있어요.';

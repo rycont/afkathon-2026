@@ -64,8 +64,8 @@ const earlierConcepts = [...new Set(accumulation?.connections.map((connection) =
 					</span>
 				</a>
 			)}
+			<NoteFeedback slot="beside" week={week} sample={sample} />
 		</LectureListen>
-		<NoteFeedback week={week} sample={sample} />
 		<FinishClass week={week} sample={sample} />
 		<WeekConnections week={week} sample={sample} accumulation={accumulation} />
 		<SlidePreview week={week} sample={sample} />

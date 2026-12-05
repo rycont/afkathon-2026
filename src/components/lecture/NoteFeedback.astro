@@ -13,7 +13,7 @@ if (!feedbackWeek) throw new Error('Unknown lecture week');
 const exampleNote = feedbackExampleNote(feedbackWeek);
 ---
 
-<section class="card min-w-0" data-component="NoteFeedback" data-week={week} data-sample={sample ? '1' : '0'} aria-labelledby="note-feedback-title">
+<section class="@container card min-w-0" data-component="NoteFeedback" data-week={week} data-sample={sample ? '1' : '0'} aria-labelledby="note-feedback-title">
 	<header>
 		<h2 id="note-feedback-title">필기 피드백</h2>
 		<p>수업 근거와 함께 놓친 핵심, 오개념, 연결을 확인해 보세요.</p>
@@ -49,11 +49,11 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			<h3 class="font-semibold">예시 필기 기준 피드백</h3>
 			<blockquote class="text-sm whitespace-pre-wrap wrap-break-word text-muted-foreground"></blockquote>
 		</div>
-		<div class="grid gap-3 md:grid-cols-2" data-feedback-skeleton aria-hidden="true" hidden>
+		<div class="grid gap-3 @2xl:grid-cols-2" data-feedback-skeleton aria-hidden="true" hidden>
 			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
 			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
 		</div>
-		<div data-feedback-results aria-label="필기 피드백 결과" class="grid gap-3 md:grid-cols-2" hidden></div>
+		<div data-feedback-results aria-label="필기 피드백 결과" class="grid gap-3 @2xl:grid-cols-2" hidden></div>
 	</section>
 
 	<template data-feedback-example-button>
