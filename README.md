@@ -20,15 +20,7 @@ git remote add origin https://github.com/rycont/afkathon-2026.git
 git fetch origin
 ```
 
-### 3. 포크하기
-
-GitHub에서 [저장소](https://github.com/rycont/afkathon-2026)를 포크한 뒤, 내 포크를 `fork`라는 이름의 원격 저장소로 추가한다.
-
-```sh
-git remote add fork https://github.com/<GitHub 아이디>/afkathon-2026.git
-```
-
-### 4. `main`에서 작업하기
+### 3. `main`에서 작업하기
 
 따로 브랜치를 만들지 않고 `main` 브랜치에서 바로 작업한다.
 
@@ -36,10 +28,11 @@ git remote add fork https://github.com/<GitHub 아이디>/afkathon-2026.git
 git switch main
 ```
 
-### 5. PR 올리기
+### 4. push하기
 
-작업을 커밋한 뒤 내 포크의 `main`에 push하고, GitHub에서 원래 저장소의 `main`으로 PR을 연다.
+작업을 커밋한 뒤 최신 변경을 받아오고, 원래 저장소의 `main`에 바로 push한다. 포크나 PR은 필요 없다.
 
 ```sh
-git push -u fork main
+git pull --rebase origin main
+git push -u origin main
 ```
