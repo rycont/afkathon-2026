@@ -1,6 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { sameOriginHeaders } from './helpers';
 
+test('the study workspace opens the actual lecture and keeps the example discoverable at 390px', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: '학습 공간', level: 1 })).toBeVisible();
+	const example = page.getByRole('link', { name: '예시 데이터로 체험하기' });
+	await expect(example).toBeInViewport();
+	await expect(page.getByRole('link', { name: '운영체제 과목 위키 열기' })).toHaveAttribute('href', '/courses/os/wiki');
+	await page.getByRole('link', { name: /마이크로 수업 듣기/ }).click();
+	await expect(page).toHaveURL(/\/lecture\/1$/);
+	await expect(page.getByRole('button', { name: '수업 듣기 시작' })).toBeVisible();
+	await expect(page.getByRole('button', { name: '예시 필기 불러오기' })).toHaveCount(0);
+});
+
 // #49: the human-only features (microphone, lecture PDF, note photo) are visible from the first
 // screen and the sample lecture, and each one answers in the browser.
 

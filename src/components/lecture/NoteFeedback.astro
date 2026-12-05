@@ -23,7 +23,9 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			<div class="field">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<label for="lecture-note">수업 필기</label>
-					<button type="button" class="btn" data-variant="outline" data-size="sm" data-example-note={exampleNote}>예시 필기 불러오기</button>
+					{sample && (
+						<button type="button" class="btn" data-variant="outline" data-size="sm" data-example-note={exampleNote}>예시 필기 불러오기</button>
+					)}
 				</div>
 				<textarea
 					id="lecture-note"
@@ -128,7 +130,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 		const form = section.querySelector('form')!;
 		const noteInput = form.querySelector('textarea')!;
 		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-		const loadExample = form.querySelector<HTMLButtonElement>('[data-example-note]')!;
+		const loadExample = form.querySelector<HTMLButtonElement>('[data-example-note]');
 		const status = section.querySelector<HTMLElement>('[data-feedback-status]')!;
 		const error = section.querySelector<HTMLElement>('[data-feedback-error]')!;
 		const exampleAction = section.querySelector<HTMLElement>('[data-feedback-example-action]')!;
@@ -416,7 +418,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			}
 		}
 
-		loadExample.addEventListener('click', () => {
+		loadExample?.addEventListener('click', () => {
 			noteInput.value = loadExample.dataset.exampleNote ?? '';
 			noteInput.dispatchEvent(new Event('input'));
 			noteInput.focus();

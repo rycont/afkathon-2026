@@ -1,6 +1,11 @@
 ---
 // #49: the planned human-only features (microphone, lecture PDF, note photo) live on the
 // non-sample lecture page. This block points there; place it after the core-flow buttons.
+interface Props {
+	workspace?: boolean;
+}
+
+const { workspace = false } = Astro.props;
 const entries = [
 	{ href: '/lecture/1', label: '마이크로 수업 듣기', detail: '강의를 녹음하면 30초마다 전사해 슬라이드 옆에 붙여요.' },
 	{ href: '/lecture/1#pdf-preprocess', label: '강의 PDF로 예습 만들기', detail: 'PDF를 올리면 슬라이드별 핵심 개념과 예습 질문을 만들어요.' },
@@ -8,16 +13,26 @@ const entries = [
 ];
 ---
 
-<section class="flex flex-col gap-3" aria-labelledby="own-lecture-heading" data-testid="own-lecture-start">
-	<h2 id="own-lecture-heading" class="text-base font-semibold">내 강의로 시작하기</h2>
-	<ul class="grid gap-2 sm:grid-cols-3">
-		{entries.map(({ href, label, detail }) => (
-			<li>
-				<a class="flex h-full flex-col gap-1 rounded-lg border p-3 hover:border-brand/50 hover:bg-brand-soft" href={href}>
-					<span class="text-sm font-semibold">{label}</span>
-					<span class="text-xs text-muted-foreground">{detail}</span>
-				</a>
-			</li>
-		))}
+<section class:list={[workspace ? 'card min-w-0' : 'flex flex-col gap-3']} aria-labelledby="own-lecture-heading" data-testid="own-lecture-start">
+	{workspace ? (
+		<header>
+			<h2 id="own-lecture-heading">내 강의</h2>
+		</header>
+	) : (
+		<h2 id="own-lecture-heading" class="text-base font-semibold">내 강의로 시작하기</h2>
+	)}
+	<ul class:list={['grid gap-2 sm:grid-cols-3', workspace && 'px-6']}>
+		{entries.map(({ href, label, detail }, index) => {
+			const primary = workspace && index === 0;
+			return (
+				<li>
+					<a class:list={['flex h-full flex-col gap-1 rounded-lg border p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+						primary ? 'border-brand bg-brand text-brand-foreground hover:bg-brand/90' : 'hover:border-brand/50 hover:bg-brand-soft']} href={href}>
+						<span class="text-sm font-semibold">{label}</span>
+						<span class:list={['text-xs', primary ? 'text-brand-foreground' : 'text-muted-foreground']}>{detail}</span>
+					</a>
+				</li>
+			);
+		})}
 	</ul>
 </section>
