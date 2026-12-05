@@ -1,14 +1,16 @@
 ---
 // #19 과목 위키: 개념 상세 (정의, 등장 주차, 관련 개념 링크, 근거) + "수정" → textarea 저장.
 import Layout from '../../../../layouts/Layout.astro';
-import { formatKst, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
+import { SAMPLE_COURSE_SLUG, VISITOR_COOKIE, formatKst, isVisitorId, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
 
 export const prerender = false;
 
 const BODY_MAX = 20000;
 const id = Astro.params.id ?? '';
 const slug = Astro.params.slug ?? '';
-const wiki = await loadWiki(id);
+// #63 Sample-course edits are scoped to this browser by a visitor cookie.
+let visitor = Astro.cookies.get(VISITOR_COOKIE)?.value;
+const wiki = await loadWiki(id, visitor);
 let entry = wiki?.entries.find((e) => e.slug === slug);
 if (!wiki || !entry) return new Response(null, { status: 404 });
 
@@ -20,15 +22,19 @@ if (Astro.request.method === 'POST') {
 	const body = String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim();
 	// The version the editor was opened on: '' for an entry that was not in D1 yet.
 	const openedAt = String(form.get('updatedAt') ?? '');
+	if (id === SAMPLE_COURSE_SLUG && !isVisitorId(visitor)) {
+		visitor = crypto.randomUUID();
+		Astro.cookies.set(VISITOR_COOKIE, visitor, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30 });
+	}
 	if (!body) error = '내용을 비워 둘 수 없습니다. 고친 내용을 입력해 주세요.';
 	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
-	else if (openedAt === String(entry.updatedAt ?? '') && await saveEntry(id, entry, body) !== null) {
+	else if (openedAt === String(entry.updatedAt ?? '') && await saveEntry(id, entry, body, visitor) !== null) {
 		return Astro.redirect(`/courses/${id}/wiki/${slug}?saved=1`, 303);
 	} else {
 		error = '수정하는 동안 이 항목이 바뀌었습니다. 아래 최신 내용을 확인하고 다시 저장해 주세요.';
 		staleDraft = body;
 		// Show the version that won, not the one loaded before the conflicting write.
-		entry = (await loadWiki(id))?.entries.find((e) => e.slug === slug) ?? entry;
+		entry = (await loadWiki(id, visitor))?.entries.find((e) => e.slug === slug) ?? entry;
 	}
 }
 

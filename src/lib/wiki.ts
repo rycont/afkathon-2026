@@ -7,6 +7,15 @@ import { summarizeBody } from './wiki-markdown';
 /** Course slug used by the sample data path. */
 export const SAMPLE_COURSE_SLUG = 'os';
 export const SAMPLE_COURSE_TITLE = '운영체제';
+/**
+ * #63 Edits to the public sample course are kept per visitor (cookie), so one visitor's edit never
+ * shows up for the next. They live under a hidden course so finish merges and OKF exports of `os`
+ * never see them; the path is prefixed with the visitor id.
+ */
+export const VISITOR_COURSE_SLUG = 'os-visitor';
+export const VISITOR_COOKIE = 'wiki_visitor';
+const visitorPrefix = (visitor: string) => `v/${visitor}/`;
+export const isVisitorId = (v: string | undefined): v is string => !!v && /^[\w-]{8,64}$/.test(v);
 
 export type Source = { id: string; resource?: string; title?: string };
 export type Frontmatter = {
@@ -33,6 +42,8 @@ export type WikiEntry = {
 	/** true when the row lives in D1 (saved or seeded), false for the bundled sample fallback. */
 	stored: boolean;
 	updatedAt: number | null;
+	/** true when this is the current visitor's own copy of a sample entry (#63). */
+	own?: boolean;
 };
 
 // Sample fallback until the seed script (#22) has filled D1: the same after-week01 bundle it seeds.
@@ -140,7 +151,11 @@ export async function findCourse(id: string) {
 }
 
 /** D1 rows of the course merged over the sample bundle (D1 wins per path). Null = unknown course. */
-export async function loadWiki(id: string): Promise<{ courseTitle: string; entries: WikiEntry[] } | null> {
+export async function loadWiki(
+	id: string,
+	visitor?: string,
+): Promise<{ courseTitle: string; entries: WikiEntry[] } | null> {
+	if (id === VISITOR_COURSE_SLUG) return null;
 	let course: Awaited<ReturnType<typeof findCourse>>;
 	let rows: (typeof concepts.$inferSelect)[] = [];
 	try {
@@ -154,14 +169,28 @@ export async function loadWiki(id: string): Promise<{ courseTitle: string; entri
 		rows = [];
 	}
 	if (!course && id !== SAMPLE_COURSE_SLUG) return null;
+	const isSample = id === SAMPLE_COURSE_SLUG || course?.slug === SAMPLE_COURSE_SLUG;
 	const byPath = new Map<string, WikiEntry>();
-	if (id === SAMPLE_COURSE_SLUG || course?.slug === SAMPLE_COURSE_SLUG) {
+	if (isSample) {
 		for (const e of sampleEntries()) byPath.set(e.path, e);
 	}
 	if (course) {
 		for (const r of rows) {
 			if (r.path.endsWith('/index.md')) continue;
 			byPath.set(r.path, toEntry(r.path, r.frontmatter as Frontmatter, r.body, true, r.updatedAt, r.title));
+		}
+	}
+	const visitorCourse = course && isSample && isVisitorId(visitor)
+		? await findCourse(VISITOR_COURSE_SLUG).catch(() => null)
+		: null;
+	if (visitorCourse && visitor) {
+		const prefix = visitorPrefix(visitor);
+		const rows = await db.select().from(concepts).where(eq(concepts.courseId, visitorCourse.id)).catch(() => []);
+		for (const r of rows) {
+			if (!r.path.startsWith(prefix)) continue;
+			const path = r.path.slice(prefix.length);
+			if (!byPath.has(path)) continue;
+			byPath.set(path, { ...toEntry(path, r.frontmatter as Frontmatter, r.body, true, r.updatedAt, r.title), own: true });
 		}
 	}
 	const entries = [...byPath.values()].sort(
@@ -175,8 +204,15 @@ export async function loadWiki(id: string): Promise<{ courseTitle: string; entri
  * first save. Returns the saved time, or null when the entry changed since `entry` was loaded
  * (another edit or a finish merge), so the caller can ask the user to review the newer version.
  */
-export async function saveEntry(id: string, entry: WikiEntry, body: string): Promise<number | null> {
+export async function saveEntry(id: string, entry: WikiEntry, body: string, visitor?: string): Promise<number | null> {
 	let course = await findCourse(id);
+	const isSample = id === SAMPLE_COURSE_SLUG || course?.slug === SAMPLE_COURSE_SLUG;
+	if (isSample && isVisitorId(visitor)) {
+		await db.insert(courses)
+			.values({ slug: VISITOR_COURSE_SLUG, title: `${SAMPLE_COURSE_TITLE} (방문자 수정본)` })
+			.onConflictDoNothing();
+		course = await findCourse(VISITOR_COURSE_SLUG);
+	}
 	if (!course) {
 		await db
 			.insert(courses)
@@ -197,14 +233,16 @@ export async function saveEntry(id: string, entry: WikiEntry, body: string): Pro
 		edited: { by: 'user', at: new Date(at).toISOString() },
 		...(dismissed.length ? { dismissed } : {}),
 	};
+	const own = isSample && isVisitorId(visitor);
+	const path = own ? visitorPrefix(visitor) + entry.path : entry.path;
 	// Write only over the exact version the editor showed, like the finish merge does.
-	const written = entry.stored && entry.updatedAt !== null
+	const written = (own ? entry.own : entry.stored) && entry.updatedAt !== null
 		? await db.update(concepts)
 			.set({ frontmatter, body, updatedAt: Math.max(at, entry.updatedAt + 1) })
-			.where(and(eq(concepts.path, entry.path), eq(concepts.updatedAt, entry.updatedAt)))
+			.where(and(eq(concepts.path, path), eq(concepts.updatedAt, entry.updatedAt)))
 			.returning({ updatedAt: concepts.updatedAt })
 		: await db.insert(concepts)
-			.values({ path: entry.path, courseId: course.id, title: entry.title, frontmatter, body, updatedAt: at })
+			.values({ path, courseId: course.id, title: entry.title, frontmatter, body, updatedAt: at })
 			.onConflictDoNothing({ target: concepts.path })
 			.returning({ updatedAt: concepts.updatedAt });
 	return written[0]?.updatedAt ?? null;

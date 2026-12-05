@@ -1,12 +1,12 @@
 ---
 // #19 과목 위키: 개념 목록 (주차별 등장 표시). D1 행이 예시 번들보다 우선한다.
 import Layout from '../../../../layouts/Layout.astro';
-import { formatKst, loadWiki } from '../../../../lib/wiki';
+import { VISITOR_COOKIE, formatKst, loadWiki } from '../../../../lib/wiki';
 
 export const prerender = false;
 
 const id = Astro.params.id ?? '';
-const wiki = await loadWiki(id);
+const wiki = await loadWiki(id, Astro.cookies.get(VISITOR_COOKIE)?.value);
 if (!wiki) return new Response(null, { status: 404 });
 
 const concepts = wiki.entries.filter((e) => e.path.startsWith('course/concepts/'));

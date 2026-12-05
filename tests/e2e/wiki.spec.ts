@@ -77,3 +77,31 @@ test('a stale wiki edit is refused with the draft kept, and the list shows the e
 	expect(errors).toEqual([]);
 	await context.close();
 });
+
+// #63 공개 예시 위키의 수정은 고친 브라우저에서만 보이고, 새 방문자에게는 시드 내용이 보인다.
+test('sample wiki edits stay in the editing browser and are hidden from a new visitor', async ({ browser }) => {
+	const url = '/courses/os/wiki/concepts/thread';
+	const marker = `이 브라우저에서만 보이는 수정 ${Date.now()}`;
+
+	const editor = await browser.newContext();
+	const page = await editor.newPage();
+	await page.goto(`${url}?edit=1`);
+	const textarea = page.getByPlaceholder('개념 설명을 고쳐 쓰세요', { exact: false });
+	await textarea.fill(`${await textarea.inputValue()}\n\n- ${marker}`);
+	await page.getByTestId('wiki-save-button').click();
+	await expect(page.getByTestId('wiki-saved')).toBeVisible();
+	await page.reload();
+	await expect(page.getByTestId('wiki-body')).toContainText(marker);
+
+	const visitor = await browser.newContext();
+	const fresh = await visitor.newPage();
+	await fresh.goto(url);
+	await expect(fresh.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(fresh.getByTestId('wiki-body')).not.toContainText(marker);
+	await fresh.goto('/courses/os/wiki');
+	await expect(fresh.getByTestId('wiki-item').first()).toBeVisible();
+	await expect(fresh.locator('main')).not.toContainText(marker);
+
+	await editor.close();
+	await visitor.close();
+});
