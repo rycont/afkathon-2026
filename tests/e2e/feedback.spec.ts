@@ -203,3 +203,71 @@ test('feedback results open with a type summary and the misconception card first
 	}
 	expect(errors).toEqual([]);
 });
+
+// #40 The button always answers: an empty note or an already-reviewed note gets a status line.
+test('clicking 피드백 받기 on a blank or already-reviewed note explains why nothing was sent', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	const section = await openSample(page);
+	const calls: string[] = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === path) calls.push(request.postDataJSON().note);
+	});
+	const button = section.getByRole('button', { name: '피드백 받기' });
+	const status = section.locator('[data-feedback-status]');
+
+	await page.getByPlaceholder(placeholder).fill('   ');
+	await button.click();
+	await expect(status).toHaveText('필기를 먼저 적어 주세요.');
+
+	await page.getByPlaceholder(placeholder).fill(sample.note);
+	await button.click();
+	await expect(section.getByText('오개념', { exact: true })).toBeVisible();
+	await button.click();
+	await expect(status).toContainText('이미 이 필기로 받은 피드백이에요.');
+	expect(calls).toEqual([sample.note]);
+	expect(errors).toEqual([]);
+});
+
+// #40 Live lectures: silent chunks are not sent as speech, and three new transcribed chunks trigger
+// another automatic review of an unchanged note, never sooner than 90 seconds after the last one.
+test('live feedback skips silent chunks and re-reviews an unchanged note after three new chunks', async ({ page }) => {
+	await page.clock.install();
+	const bodies: { note: string; transcript: { index: number; text: string }[] }[] = [];
+	await page.route(`**${path}`, async (route) => {
+		bodies.push(route.request().postDataJSON());
+		await route.fulfill({ json: { data: { items: [] }, source: 'gemini' } });
+	});
+	await page.goto('/lecture/1');
+	const section = page.locator('[data-component="NoteFeedback"]');
+	await section.evaluate((element) => {
+		element.insertAdjacentHTML('beforebegin', `<ol data-test-transcript>
+			<li id="chunk-0" data-chunk-slide="2"><span data-range>00:00–00:30</span><p data-chunk-text>프로세스는 실행 중인 프로그램이에요.</p></li>
+			<li id="chunk-1" data-chunk-slide="2" data-chunk-silent="1"><span data-range>00:28–00:58</span><p data-chunk-text>이 구간에서 말소리가 들리지 않았어요.</p></li>
+		</ol>`);
+	});
+	const note = '프로세스는 실행 중인 프로그램이다.';
+	await page.getByPlaceholder(placeholder).fill(note);
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+	await expect.poll(() => bodies.length).toBe(1);
+	expect(bodies[0].transcript.map(({ index }) => index)).toEqual([0]);
+	await expect(section.locator('[data-feedback-status]')).toHaveText('지금 필기에 추가할 피드백이 없어요.');
+
+	const addChunk = (index: number) => section.evaluate((_, i) => {
+		document.querySelector('[data-test-transcript]')!.insertAdjacentHTML('beforeend',
+			`<li id="chunk-${i}" data-chunk-slide="3"><span data-range>0${i}:00–0${i}:30</span><p data-chunk-text>${i}번째 구간 설명이에요.</p></li>`);
+		document.dispatchEvent(new CustomEvent('lecture:chunk'));
+	}, index);
+	await addChunk(2);
+	await addChunk(3);
+	await page.clock.runFor(120_000);
+	expect(bodies).toHaveLength(1);
+
+	// The third new chunk arrives after the interval: the unchanged note is reviewed right away.
+	await addChunk(4);
+	await page.clock.runFor(1000);
+	await expect.poll(() => bodies.length).toBe(2);
+	expect(bodies[1].note).toBe(note);
+	expect(bodies[1].transcript.map(({ index }) => index)).toEqual([0, 2, 3, 4]);
+	await page.clock.runFor(180_000);
+	expect(bodies).toHaveLength(2);
+});

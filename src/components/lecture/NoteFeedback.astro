@@ -83,7 +83,9 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 </section>
 
 <script>
-	import { nextAutomaticFeedbackAt } from '../../lib/feedback-timing';
+	import {
+		AUTO_FEEDBACK_CHUNKS, CHUNK_TRANSCRIBED_EVENT, nextAutomaticFeedbackAt, nextProgressFeedbackAt,
+	} from '../../lib/feedback-timing';
 	import type { FeedbackResponse, FeedbackTranscriptChunk } from '../../lib/feedback';
 
 	const labels = { missed: '놓친 핵심', misconception: '오개념', connection: '연결' } as const;
@@ -104,7 +106,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			const text = element.querySelector('[data-chunk-text]')?.textContent?.trim();
 			const range = element.querySelector('[data-range]')?.textContent?.trim();
 			const slide = Number(element.dataset.chunkSlide);
-			if (index !== undefined && text && range && slide > 0) {
+			if (index !== undefined && text && range && slide > 0 && element.dataset.chunkSilent !== '1') {
 				transcript.push({ index: Number(index), slide, range, text });
 			}
 		}
@@ -131,7 +133,11 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 
 		let lastRequestedAt = -Infinity;
 		let changedAt: number | undefined;
+		/** When enough new transcript accumulated since the last review (live lectures only). */
+		let progressAt: number | undefined;
 		let lastReviewed = '';
+		/** Transcript chunks that the last completed review already covered. */
+		let reviewedChunks = 0;
 		let pending = false;
 		let saving = false;
 		let automaticTimer: number | undefined;
@@ -206,18 +212,34 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			}
 		}
 
+		const newChunks = () => (sample ? 0 : readLectureTranscript().length - reviewedChunks);
+
 		function scheduleAutomaticFeedback() {
 			window.clearTimeout(automaticTimer);
 			const note = noteInput.value.trim();
-			if (saving || changedAt === undefined || !note || note === lastReviewed) return;
+			if (saving || !note) return;
+			// Chunks that arrived during a request may already be covered by its review.
+			if (progressAt !== undefined && newChunks() < AUTO_FEEDBACK_CHUNKS) progressAt = undefined;
 
-			const delay = nextAutomaticFeedbackAt(changedAt, lastRequestedAt) - performance.now();
+			const due: number[] = [];
+			if (changedAt !== undefined && note !== lastReviewed) due.push(nextAutomaticFeedbackAt(changedAt, lastRequestedAt));
+			if (progressAt !== undefined) due.push(nextProgressFeedbackAt(progressAt, lastRequestedAt));
+			if (!due.length) return;
+			const delay = Math.min(...due) - performance.now();
 			automaticTimer = window.setTimeout(() => void requestFeedback(), Math.max(0, Math.ceil(delay)));
 		}
 
-		async function requestFeedback() {
+		/** `manual` requests come from the button or Ctrl+Enter and always get a visible answer. */
+		async function requestFeedback(manual = false) {
 			const note = noteInput.value.trim();
-			if (!note || note === lastReviewed) return;
+			if (!note) {
+				if (manual) showStatus('필기를 먼저 적어 주세요.');
+				return;
+			}
+			if (note === lastReviewed && newChunks() === 0) {
+				if (manual) showStatus('이미 이 필기로 받은 피드백이에요. 필기를 고치거나 수업이 더 진행된 뒤 다시 눌러 주세요.');
+				return;
+			}
 			if (saving) {
 				pending = true;
 				return;
@@ -226,6 +248,8 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 			window.clearTimeout(automaticTimer);
 			saving = true;
 			changedAt = undefined;
+			progressAt = undefined;
+			const transcript = sample ? undefined : readLectureTranscript();
 			lastRequestedAt = performance.now();
 			lastReviewed = '';
 			submit.disabled = true;
@@ -243,7 +267,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				const response = await fetch(`/api/lectures/${week}/feedback`, {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ note, sample, transcript: sample ? undefined : readLectureTranscript() }),
+					body: JSON.stringify({ note, sample, transcript }),
 				});
 				if (response.status === 413) {
 					const { error: message } = await response.json() as { error: string };
@@ -273,6 +297,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 					return;
 				}
 				lastReviewed = note;
+				reviewedChunks = transcript?.length ?? 0;
 				renderFeedback(data.items, source === 'fallback');
 				showStatus(data.items.length ? summarize() : '지금 필기에 추가할 피드백이 없어요.');
 			} catch {
@@ -307,12 +332,18 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 		noteInput.addEventListener('keydown', (event) => {
 			if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
 				event.preventDefault();
-				void requestFeedback();
+				void requestFeedback(true);
 			}
 		});
 		form.addEventListener('submit', (event) => {
 			event.preventDefault();
-			void requestFeedback();
+			void requestFeedback(true);
+		});
+		// Live lectures: review again once enough new transcript arrived, even if the note is unchanged.
+		document.addEventListener(CHUNK_TRANSCRIBED_EVENT, () => {
+			if (progressAt !== undefined || newChunks() < AUTO_FEEDBACK_CHUNKS) return;
+			progressAt = performance.now();
+			scheduleAutomaticFeedback();
 		});
 	}
 </script>
