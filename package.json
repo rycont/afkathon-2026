@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "drizzle-kit": "1.0.0-rc.6"
   },
   "scripts": {
-    "db:generate": "drizzle-kit generate && node scripts/flatten-migrations.mjs"
+    "db:generate": "drizzle-kit generate && node scripts/flatten-migrations.mjs",
+    "sample:build": "node scripts/sample/build-sample.mjs"
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6"

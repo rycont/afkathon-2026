@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 1주차 슬라이드 1: 운영체제 1주차 · 프로세스와 스레드</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="230" font-size="56" font-weight="700" fill="#111827">운영체제 1주차 · 프로세스와 스레드</text>
+<rect x="80" y="258" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="320" r="7" fill="#2563eb"/>
+<text x="128" y="330" font-size="30" fill="#1f2937">프로세스의 정의와 메모리 구조</text>
+<circle cx="104" cy="390" r="7" fill="#2563eb"/>
+<text x="128" y="400" font-size="30" fill="#1f2937">프로세스 상태와 프로세스 제어 블록(PCB)</text>
+<circle cx="104" cy="460" r="7" fill="#2563eb"/>
+<text x="128" y="470" font-size="30" fill="#1f2937">문맥 교환(context switch)</text>
+<circle cx="104" cy="530" r="7" fill="#2563eb"/>
+<text x="128" y="540" font-size="30" fill="#1f2937">스레드와 멀티스레딩</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 1주차 프로세스와 스레드</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">1 / 7</text>
+</svg>

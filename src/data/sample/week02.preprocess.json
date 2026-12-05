@@ -1,0 +1,56 @@
+{
+  "week": 2,
+  "step": "preprocess",
+  "source": "/sample/week02/slide-01.svg … slide-07.svg",
+  "slides": [
+    {
+      "slide": 1,
+      "title": "운영체제 2주차 · CPU 스케줄링",
+      "keyConcepts": ["CPU 스케줄러", "선점", "디스패처", "스케줄링 알고리즘"],
+      "previewQuestions": ["1주차에 배운 프로세스 상태 중 스케줄러가 고르는 대상은 어느 상태일까?"],
+      "evidence": [{ "slide": 1, "quote": "FCFS · SJF · 라운드 로빈 · 우선순위 스케줄링" }]
+    },
+    {
+      "slide": 2,
+      "title": "CPU 스케줄러",
+      "keyConcepts": ["CPU 버스트 · 입출력 버스트", "준비 큐", "PCB를 가리키는 큐 항목"],
+      "previewQuestions": ["입출력을 많이 하는 프로그램과 계산을 많이 하는 프로그램은 CPU 버스트가 어떻게 다를까?"],
+      "evidence": [{ "slide": 2, "quote": "준비 큐의 각 항목은 프로세스의 PCB를 가리킨다" }]
+    },
+    {
+      "slide": 3,
+      "title": "선점 스케줄링과 디스패처",
+      "keyConcepts": ["비선점", "선점", "디스패처", "디스패치 지연"],
+      "previewQuestions": ["디스패처가 하는 일은 1주차의 어떤 개념과 같을까?"],
+      "evidence": [{ "slide": 3, "quote": "디스패처: 문맥 교환을 수행해 선택된 프로세스에 CPU를 넘긴다" }]
+    },
+    {
+      "slide": 4,
+      "title": "스케줄링 기준",
+      "keyConcepts": ["CPU 이용률", "처리량", "총처리 시간", "대기 시간", "응답 시간"],
+      "previewQuestions": ["대화형 시스템에서 가장 중요한 기준은 무엇일까?"],
+      "evidence": [{ "slide": 4, "quote": "대기 시간: 준비 큐에서 기다린 시간의 합" }]
+    },
+    {
+      "slide": 5,
+      "title": "FCFS와 SJF",
+      "keyConcepts": ["FCFS", "호위 효과", "SJF", "평균 대기 시간 계산"],
+      "previewQuestions": ["작업 순서만 바꿔도 평균 대기 시간이 달라지는 이유는 무엇일까?"],
+      "evidence": [{ "slide": 5, "quote": "예: P1 24ms, P2 3ms, P3 3ms 순서 → 평균 대기 시간 17ms" }]
+    },
+    {
+      "slide": 6,
+      "title": "라운드 로빈(RR)",
+      "keyConcepts": ["타임 퀀텀", "선점 후 준비 큐 맨 뒤", "퀀텀 크기와 오버헤드"],
+      "previewQuestions": ["타임 퀀텀을 아주 작게 잡으면 어떤 비용이 늘어날까?"],
+      "evidence": [{ "slide": 6, "quote": "퀀텀이 너무 작으면 문맥 교환 오버헤드가 커진다" }]
+    },
+    {
+      "slide": 7,
+      "title": "우선순위 스케줄링과 정리",
+      "keyConcepts": ["우선순위 스케줄링", "기아", "에이징"],
+      "previewQuestions": ["낮은 우선순위 프로세스가 영원히 실행되지 못하는 상황은 어떻게 막을까?"],
+      "evidence": [{ "slide": 7, "quote": "해결: 오래 기다릴수록 우선순위를 올리는 에이징(aging)" }]
+    }
+  ]
+}

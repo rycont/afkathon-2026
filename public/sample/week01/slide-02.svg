@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 1주차 슬라이드 2: 프로그램과 프로세스</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">프로그램과 프로세스</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">프로그램: 디스크에 저장된 실행 파일 (수동적 개체)</text>
+<circle cx="104" cy="310" r="7" fill="#2563eb"/>
+<text x="128" y="320" font-size="30" fill="#1f2937">프로세스: 메모리에 올라와 실행 중인 프로그램 (능동적 개체)</text>
+<circle cx="104" cy="380" r="7" fill="#2563eb"/>
+<text x="128" y="390" font-size="30" fill="#1f2937">프로세스 메모리 구조: 코드 · 데이터 · 힙 · 스택</text>
+<circle cx="104" cy="450" r="7" fill="#2563eb"/>
+<text x="128" y="460" font-size="30" fill="#1f2937">같은 프로그램도 여러 프로세스로 실행될 수 있다</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 1주차 프로세스와 스레드</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">2 / 7</text>
+</svg>

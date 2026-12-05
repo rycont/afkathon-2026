@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 1주차 슬라이드 5: 문맥 교환(Context Switch)</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">문맥 교환(Context Switch)</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">실행 중인 프로세스의 상태를 PCB에 저장</text>
+<circle cx="104" cy="310" r="7" fill="#2563eb"/>
+<text x="128" y="320" font-size="30" fill="#1f2937">다음에 실행할 프로세스의 PCB에서 상태를 복원</text>
+<circle cx="104" cy="380" r="7" fill="#2563eb"/>
+<text x="128" y="390" font-size="30" fill="#1f2937">교환하는 동안 CPU는 유용한 일을 하지 못한다 → 순수한 오버헤드</text>
+<circle cx="104" cy="450" r="7" fill="#2563eb"/>
+<text x="128" y="460" font-size="30" fill="#1f2937">교환 빈도와 비용이 시스템 성능을 좌우한다</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 1주차 프로세스와 스레드</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">5 / 7</text>
+</svg>

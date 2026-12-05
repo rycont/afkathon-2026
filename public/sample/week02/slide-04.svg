@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 2주차 슬라이드 4: 스케줄링 기준</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">스케줄링 기준</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">CPU 이용률 · 처리량: 높을수록 좋다</text>
+<circle cx="104" cy="310" r="7" fill="#2563eb"/>
+<text x="128" y="320" font-size="30" fill="#1f2937">총처리 시간: 제출부터 완료까지</text>
+<circle cx="104" cy="380" r="7" fill="#2563eb"/>
+<text x="128" y="390" font-size="30" fill="#1f2937">대기 시간: 준비 큐에서 기다린 시간의 합</text>
+<circle cx="104" cy="450" r="7" fill="#2563eb"/>
+<text x="128" y="460" font-size="30" fill="#1f2937">응답 시간: 요청부터 첫 응답까지</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 2주차 CPU 스케줄링</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">4 / 7</text>
+</svg>

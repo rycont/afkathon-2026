@@ -1,0 +1,62 @@
+{
+  "week": 1,
+  "step": "preprocess",
+  "source": "/sample/week01/slide-01.svg … slide-07.svg",
+  "slides": [
+    {
+      "slide": 1,
+      "title": "운영체제 1주차 · 프로세스와 스레드",
+      "keyConcepts": ["프로세스", "프로세스 상태", "PCB", "문맥 교환", "스레드"],
+      "previewQuestions": ["프로그램과 프로세스는 무엇이 다를까?"],
+      "evidence": [{ "slide": 1, "quote": "프로세스 상태와 프로세스 제어 블록(PCB)" }]
+    },
+    {
+      "slide": 2,
+      "title": "프로그램과 프로세스",
+      "keyConcepts": ["프로그램(수동적 개체)", "프로세스(능동적 개체)", "코드 · 데이터 · 힙 · 스택"],
+      "previewQuestions": [
+        "같은 실행 파일을 두 번 실행하면 프로세스는 몇 개가 될까?",
+        "지역 변수와 동적 할당한 메모리는 각각 어느 영역에 놓일까?"
+      ],
+      "evidence": [{ "slide": 2, "quote": "프로세스 메모리 구조: 코드 · 데이터 · 힙 · 스택" }]
+    },
+    {
+      "slide": 3,
+      "title": "프로세스 상태",
+      "keyConcepts": ["생성 · 준비 · 실행 · 대기 · 종료", "입출력 요청 → 대기", "타이머 인터럽트 → 준비"],
+      "previewQuestions": [
+        "입출력이 끝난 프로세스는 곧바로 실행 상태로 갈까, 준비 상태로 갈까?",
+        "실행 상태에서 준비 상태로 바뀌는 것은 어떤 경우일까?"
+      ],
+      "evidence": [{ "slide": 3, "quote": "입출력 완료 → 다시 준비 상태로" }]
+    },
+    {
+      "slide": 4,
+      "title": "프로세스 제어 블록(PCB)",
+      "keyConcepts": ["PCB", "프로그램 카운터", "CPU 레지스터", "스케줄링 정보"],
+      "previewQuestions": ["프로세스를 멈췄다가 정확히 같은 지점부터 다시 실행하려면 무엇을 저장해야 할까?"],
+      "evidence": [{ "slide": 4, "quote": "프로세스 ID, 상태, 프로그램 카운터, CPU 레지스터" }]
+    },
+    {
+      "slide": 5,
+      "title": "문맥 교환(Context Switch)",
+      "keyConcepts": ["상태 저장과 복원", "순수한 오버헤드", "교환 빈도와 성능"],
+      "previewQuestions": ["문맥 교환이 자주 일어나면 왜 시스템이 느려질까?"],
+      "evidence": [{ "slide": 5, "quote": "교환하는 동안 CPU는 유용한 일을 하지 못한다" }]
+    },
+    {
+      "slide": 6,
+      "title": "스레드(Thread)",
+      "keyConcepts": ["CPU 이용의 기본 단위", "스레드별 스택 · 레지스터", "공유: 코드 · 데이터 · 힙 · 열린 파일"],
+      "previewQuestions": ["한 스레드가 전역 변수를 바꾸면 같은 프로세스의 다른 스레드에게도 보일까?"],
+      "evidence": [{ "slide": 6, "quote": "같은 프로세스의 스레드끼리 공유: 코드, 데이터, 힙, 열린 파일" }]
+    },
+    {
+      "slide": 7,
+      "title": "멀티스레딩의 장점과 정리",
+      "keyConcepts": ["응답성", "경제성", "확장성"],
+      "previewQuestions": ["웹 브라우저가 페이지를 받는 동안에도 스크롤이 되는 이유는 무엇일까?"],
+      "evidence": [{ "slide": 7, "quote": "응답성: 한 스레드가 막혀도 나머지는 계속 실행" }]
+    }
+  ]
+}

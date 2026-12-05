@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 1주차 슬라이드 3: 프로세스 상태</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">프로세스 상태</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">생성(new) → 준비(ready) → 실행(running) →</text>
+<text x="128" y="290" font-size="30" fill="#1f2937">종료(terminated)</text>
+<circle cx="104" cy="350" r="7" fill="#2563eb"/>
+<text x="128" y="360" font-size="30" fill="#1f2937">실행 중 입출력 요청 → 대기(waiting)</text>
+<circle cx="104" cy="420" r="7" fill="#2563eb"/>
+<text x="128" y="430" font-size="30" fill="#1f2937">입출력 완료 → 다시 준비 상태로</text>
+<circle cx="104" cy="490" r="7" fill="#2563eb"/>
+<text x="128" y="500" font-size="30" fill="#1f2937">타이머 인터럽트 → 실행에서 준비로 (선점)</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 1주차 프로세스와 스레드</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">3 / 7</text>
+</svg>

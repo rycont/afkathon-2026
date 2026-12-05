@@ -136,3 +136,23 @@ npm run build
 npm run db:migrate:remote
 npx wrangler deploy
 ```
+
+## 예시 강의 데이터
+
+심사 봇 핵심 흐름은 Gemini 없이 아래 예시 데이터와 미리 저장한 응답만으로 끝까지 동작한다.
+
+| 위치 | 내용 |
+|---|---|
+| `public/sample/week01/`, `week02/` | 슬라이드 7장(`slide-NN.svg`), 강의 음성(`lecture.mp3`, 1:23 / 1:16), 대본(`transcript.md`) |
+| `src/data/sample/weekNN.lecture.json` | 원본: 슬라이드 내용과 문장 단위 대본 (운영체제 1주차 프로세스와 스레드, 2주차 CPU 스케줄링) |
+| `src/data/sample/weekNN.timings.json` | 문장별 시작·끝 시각 (음성에서 측정) |
+| `src/data/sample/weekNN.preprocess.json` | 캐시: 슬라이드별 핵심 개념 + 예습 질문 |
+| `src/data/sample/weekNN.chunks.json` | 캐시: 30초 청크(2초 겹침) 전사와 슬라이드 정렬 |
+| `src/data/sample/weekNN.feedback.json` | 캐시: 예시 필기와 피드백 (놓친 핵심 · 오개념 · 연결, 근거 포함) |
+| `src/data/sample/weekNN.wiki-update.json`, `wiki/after-weekNN/` | 캐시: 수업 종료 후 위키 변경 내역과 OKF v0.2 번들 |
+| `src/data/sample/weekNN.quiz.json` | 캐시: 복습 퀴즈 3문항 |
+| `src/data/sample/week02.connections.json` | 캐시: 2주차 → 1주차 개념 연결 |
+
+모든 근거는 `{ week?, slide, t: "mm:ss", quote }` 형식이다. `npm run sample:build`는 슬라이드 · 대본 · 청크를 다시 만들고, 모든 근거의 슬라이드 번호 · 타임스탬프 · 인용문이 실제 대본과 맞는지, OKF 번들이 규격에 맞는지(필수 `type`, 링크, 2주차가 1주차 내용을 지우지 않았는지) 검사한다.
+
+음성 생성: Windows 한국어 TTS(Microsoft Heami)로 문장마다 합성해 이어 붙였다. `powershell -ExecutionPolicy Bypass -File scripts/sample/tts-lecture.ps1 -Week 1` → `node scripts/sample/encode-mp3.mjs %TEMP%\afk-week01.wav public/sample/week01/lecture.mp3` → `npm run sample:build`

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 2주차 슬라이드 3: 선점 스케줄링과 디스패처</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">선점 스케줄링과 디스패처</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">비선점: 프로세스가 CPU를 스스로 놓을 때까지 실행</text>
+<circle cx="104" cy="310" r="7" fill="#2563eb"/>
+<text x="128" y="320" font-size="30" fill="#1f2937">선점: 타이머 인터럽트로 실행 중인 프로세스를 준비 상태로</text>
+<circle cx="104" cy="380" r="7" fill="#2563eb"/>
+<text x="128" y="390" font-size="30" fill="#1f2937">디스패처: 문맥 교환을 수행해 선택된 프로세스에 CPU를 넘긴다</text>
+<circle cx="104" cy="450" r="7" fill="#2563eb"/>
+<text x="128" y="460" font-size="30" fill="#1f2937">디스패치 지연 = 문맥 교환에 드는 시간</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 2주차 CPU 스케줄링</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">3 / 7</text>
+</svg>

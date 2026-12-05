@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 1주차 슬라이드 7: 멀티스레딩의 장점과 정리</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">멀티스레딩의 장점과 정리</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">응답성: 한 스레드가 막혀도 나머지는 계속 실행</text>
+<circle cx="104" cy="310" r="7" fill="#2563eb"/>
+<text x="128" y="320" font-size="30" fill="#1f2937">경제성: 생성·전환 비용이 프로세스보다 적다</text>
+<circle cx="104" cy="380" r="7" fill="#2563eb"/>
+<text x="128" y="390" font-size="30" fill="#1f2937">확장성: 멀티코어에서 스레드를 병렬로 실행</text>
+<circle cx="104" cy="450" r="7" fill="#2563eb"/>
+<text x="128" y="460" font-size="30" fill="#1f2937">다음 주: CPU 스케줄링 — 준비 상태의 프로세스 중 누구를 먼저?</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 1주차 프로세스와 스레드</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">7 / 7</text>
+</svg>

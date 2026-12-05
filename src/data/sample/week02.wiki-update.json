@@ -1,0 +1,21 @@
+{
+  "week": 2,
+  "step": "wiki-update",
+  "bundle": "src/data/sample/wiki/after-week02",
+  "okfVersion": "0.2",
+  "summary": "2주차 수업을 정리해 개념 7개와 강의 요약 1개를 새로 만들고, 다시 등장한 1주차 개념 3개에 내용을 덧붙였습니다. 기존 내용은 지우지 않았습니다.",
+  "changes": [
+    { "action": "updated", "path": "course/concepts/process-state.md", "title": "프로세스 상태", "note": "2주차 등장: 스케줄러는 준비 상태 프로세스를 고른다", "evidence": [{ "slide": 2, "t": "00:12", "quote": "준비 큐에 있는 프로세스 중 하나를 골라" }] },
+    { "action": "updated", "path": "course/concepts/pcb.md", "title": "프로세스 제어 블록(PCB)", "note": "2주차 등장: 준비 큐 항목이 PCB를 가리킨다", "evidence": [{ "slide": 2, "quote": "준비 큐의 각 항목은 프로세스의 PCB를 가리킨다" }] },
+    { "action": "updated", "path": "course/concepts/context-switch.md", "title": "문맥 교환", "note": "2주차 등장: 디스패처, 라운드 로빈 오버헤드", "evidence": [{ "slide": 3, "t": "00:29", "quote": "디스패처가 지난주에 배운 문맥 교환을 수행합니다" }, { "slide": 6, "t": "01:04", "quote": "문맥 교환 오버헤드가 커집니다" }] },
+    { "action": "created", "path": "course/concepts/cpu-scheduler.md", "title": "CPU 스케줄러", "evidence": [{ "slide": 2, "t": "00:12", "quote": "CPU 스케줄러는 준비 큐에 있는 프로세스 중 하나를 골라 CPU를 할당합니다" }] },
+    { "action": "created", "path": "course/concepts/preemptive-scheduling.md", "title": "선점 스케줄링과 디스패처", "evidence": [{ "slide": 3, "t": "00:19", "quote": "선점 방식은 타이머 인터럽트로 실행 중인 프로세스를 준비 상태로 되돌립니다" }] },
+    { "action": "created", "path": "course/concepts/scheduling-criteria.md", "title": "스케줄링 기준", "evidence": [{ "slide": 4, "t": "00:33", "quote": "CPU 이용률, 처리량, 총처리 시간, 대기 시간, 응답 시간이 있습니다" }] },
+    { "action": "created", "path": "course/concepts/fcfs.md", "title": "FCFS", "evidence": [{ "slide": 5, "t": "00:45", "quote": "평균 대기 시간은 17밀리초입니다" }] },
+    { "action": "created", "path": "course/concepts/sjf.md", "title": "SJF", "evidence": [{ "slide": 5, "t": "00:53", "quote": "평균 대기 시간이 3밀리초로 줄어듭니다" }] },
+    { "action": "created", "path": "course/concepts/round-robin.md", "title": "라운드 로빈", "evidence": [{ "slide": 6, "t": "01:00", "quote": "라운드 로빈은 타임 퀀텀만큼씩 돌아가며 실행합니다" }] },
+    { "action": "created", "path": "course/concepts/priority-scheduling.md", "title": "우선순위 스케줄링", "evidence": [{ "slide": 7, "t": "01:08", "quote": "에이징으로 해결합니다" }] },
+    { "action": "created", "path": "course/lectures/week02.md", "title": "2주차 · CPU 스케줄링", "evidence": [{ "slide": 1, "t": "00:03", "quote": "지난주에 배운 프로세스 상태를 떠올리면서 들어 주세요" }] }
+  ],
+  "connections": "src/data/sample/week02.connections.json"
+}

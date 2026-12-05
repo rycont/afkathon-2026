@@ -1,0 +1,20 @@
+{
+  "week": 1,
+  "step": "wiki-update",
+  "bundle": "src/data/sample/wiki/after-week01",
+  "okfVersion": "0.2",
+  "summary": "1주차 수업을 정리해 개념 6개와 강의 요약 1개를 위키에 만들었습니다. 강의에서 강조한 \"문맥 교환은 순수한 오버헤드\"에 시험 강조 태그를 달았습니다.",
+  "changes": [
+    { "action": "created", "path": "course/concepts/process.md", "title": "프로세스", "evidence": [{ "slide": 2, "t": "00:06", "quote": "프로세스는 메모리에 올라와 실행 중인 프로그램입니다" }] },
+    { "action": "created", "path": "course/concepts/process-state.md", "title": "프로세스 상태", "evidence": [{ "slide": 3, "t": "00:19", "quote": "생성, 준비, 실행, 대기, 종료 상태를 오갑니다" }] },
+    { "action": "created", "path": "course/concepts/pcb.md", "title": "프로세스 제어 블록(PCB)", "evidence": [{ "slide": 4, "t": "00:32", "quote": "프로세스 제어 블록, 즉 PCB를 둡니다" }] },
+    { "action": "created", "path": "course/concepts/context-switch.md", "title": "문맥 교환", "evidence": [{ "slide": 5, "t": "00:54", "quote": "문맥 교환은 순수한 오버헤드입니다" }] },
+    { "action": "created", "path": "course/concepts/thread.md", "title": "스레드", "evidence": [{ "slide": 6, "t": "01:00", "quote": "스레드는 CPU 이용의 기본 단위입니다" }] },
+    { "action": "created", "path": "course/concepts/multithreading.md", "title": "멀티스레딩", "evidence": [{ "slide": 7, "quote": "확장성: 멀티코어에서 스레드를 병렬로 실행" }] },
+    { "action": "created", "path": "course/lectures/week01.md", "title": "1주차 · 프로세스와 스레드", "evidence": [{ "slide": 1, "t": "00:03", "quote": "오늘은 프로세스와 스레드를 다룹니다" }] }
+  ],
+  "nextWeekPreview": {
+    "message": "2주차 CPU 스케줄링을 불러오면, 1주차의 프로세스 상태 · PCB · 문맥 교환과 이어지는 지점 4곳을 보여 줍니다.",
+    "connections": "src/data/sample/week02.connections.json"
+  }
+}

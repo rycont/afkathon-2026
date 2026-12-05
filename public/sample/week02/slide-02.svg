@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">
+<title>운영체제 2주차 슬라이드 2: CPU 스케줄러</title>
+<rect width="1280" height="720" fill="#ffffff"/>
+<rect width="1280" height="16" fill="#2563eb"/>
+<text x="80" y="150" font-size="46" font-weight="700" fill="#111827">CPU 스케줄러</text>
+<rect x="80" y="178" width="120" height="6" rx="3" fill="#93c5fd"/>
+<circle cx="104" cy="240" r="7" fill="#2563eb"/>
+<text x="128" y="250" font-size="30" fill="#1f2937">프로세스는 CPU 버스트와 입출력 버스트를 번갈아 수행한다</text>
+<circle cx="104" cy="310" r="7" fill="#2563eb"/>
+<text x="128" y="320" font-size="30" fill="#1f2937">스케줄러는 준비(ready) 큐의 프로세스 중 하나를 골라 CPU를 할당</text>
+<circle cx="104" cy="380" r="7" fill="#2563eb"/>
+<text x="128" y="390" font-size="30" fill="#1f2937">실행 → 대기 전이 때 다음 프로세스를 선택 (1주차 프로세스 상태)</text>
+<circle cx="104" cy="450" r="7" fill="#2563eb"/>
+<text x="128" y="460" font-size="30" fill="#1f2937">준비 큐의 각 항목은 프로세스의 PCB를 가리킨다</text>
+<text x="80" y="680" font-size="22" fill="#6b7280">운영체제 · 2주차 CPU 스케줄링</text>
+<text x="1200" y="680" font-size="22" fill="#6b7280" text-anchor="end">2 / 7</text>
+</svg>
