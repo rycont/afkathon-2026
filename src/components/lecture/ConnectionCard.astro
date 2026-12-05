@@ -1,0 +1,54 @@
+---
+// One "earlier week → this week" concept link. Used server-side by WeekConnections and,
+// without props, as the client-side <template> FinishClass fills in (data-* hooks), so the
+// accumulation moment looks the same wherever it appears.
+import type { EvidenceLink } from '../../lib/evidence-links';
+
+type Side = { week: number; concept: string; href: string | null };
+
+interface Props {
+	earlier?: Side;
+	later?: Side;
+	message?: string;
+	evidence?: { links: EvidenceLink[]; quote?: string }[];
+}
+
+const { earlier, later, message, evidence = [] } = Astro.props;
+const linkClass = 'underline decoration-brand/40 underline-offset-2 hover:decoration-brand';
+---
+
+<li class="min-w-0 rounded-lg border border-brand/25 bg-card p-4" data-testid="week-connection">
+	<p class="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+		<span class="inline-flex min-w-0 items-center gap-1.5">
+			<span class="badge" data-variant="outline" data-earlier-week>{earlier && `${earlier.week}주차`}</span>
+			<span class="font-semibold" data-earlier>
+				{earlier && (earlier.href
+					? <a class={linkClass} href={earlier.href} data-testid="connection-link">{earlier.concept}</a>
+					: earlier.concept)}
+			</span>
+		</span>
+		<svg class="size-4 shrink-0 text-brand" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<path d="M2.5 8h10m0 0L9 4.5M12.5 8 9 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+		</svg>
+		<span class="sr-only">에서 이어지는 개념:</span>
+		<span class="inline-flex min-w-0 items-center gap-1.5">
+			<span class="badge border-transparent bg-brand text-brand-foreground" data-later-week>{later && `${later.week}주차`}</span>
+			<span class="font-semibold" data-later>
+				{later && (later.href
+					? <a class={linkClass} href={later.href} data-testid="connection-from">{later.concept}</a>
+					: <span data-testid="connection-from">{later.concept}</span>)}
+			</span>
+		</span>
+	</p>
+	<p class="mt-2 text-sm" data-message>{message}</p>
+	<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence>
+		{evidence.map(({ links, quote }) => (
+			<li data-testid="connection-evidence">
+				{links.map((link, index) => (
+					<>{index > 0 && ' · '}<a class={linkClass} href={link.href}>{link.label}</a></>
+				))}
+				{quote && ` · “${quote}”`}
+			</li>
+		))}
+	</ul>
+</li>

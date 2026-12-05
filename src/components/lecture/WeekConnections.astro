@@ -2,6 +2,8 @@
 // Owner: #18 누적 — 이번 주차를 열면 이전 주차 위키 개념과의 연결을 근거와 함께 보여 준다.
 // 서버에서 만들어 캐시(sample=1)로 끝나므로 심사 봇 흐름에 네트워크 대기가 없다.
 import { loadWeekConnections, safeWeekConnections, type ConnectionConcept } from '../../lib/connections';
+import { evidenceLinks } from '../../lib/evidence-links';
+import ConnectionCard from './ConnectionCard.astro';
 import { sampleConnections, sampleMaterial } from '../../lib/connections-sample';
 import { gemini } from '../../lib/gemini-env';
 import { SAMPLE_COURSE_SLUG, loadWiki, sampleEntries, type WikiEntry } from '../../lib/wiki';
@@ -57,46 +59,14 @@ const accumulation =
 			</div>
 			<p class="text-sm text-muted-foreground">{accumulation.summary}</p>
 		</header>
-		<ul class="flex flex-col gap-3">
+		<ul class="grid gap-3 sm:grid-cols-2">
 			{accumulation.connections.map((connection) => (
-				<li class="card" data-testid="week-connection">
-					<section class="flex flex-col gap-2">
-						<div class="flex flex-wrap items-center gap-2">
-							{connection.from.href ? (
-								<a
-									class="text-sm font-semibold underline underline-offset-2"
-									href={connection.from.href}
-									data-testid="connection-from"
-								>
-									{connection.from.week}주차 · {connection.from.concept}
-								</a>
-							) : (
-								<strong class="text-sm" data-testid="connection-from">
-									{connection.from.week}주차 · {connection.from.concept}
-								</strong>
-							)}
-							<span class="text-muted-foreground" aria-hidden="true">←</span>
-							<a
-								class="btn"
-								data-variant="secondary"
-								data-size="sm"
-								href={connection.to.href}
-								data-testid="connection-link"
-							>
-								1주차 · {connection.to.concept}
-							</a>
-						</div>
-						<p class="text-sm">{connection.message}</p>
-						<ul class="flex flex-col gap-1 text-xs text-muted-foreground">
-							{connection.evidence.map((evidence) => (
-								<li data-testid="connection-evidence">
-									{evidence.label}
-									{evidence.quote && <span> · “{evidence.quote}”</span>}
-								</li>
-							))}
-						</ul>
-					</section>
-				</li>
+				<ConnectionCard
+					earlier={connection.to}
+					later={connection.from}
+					message={connection.message}
+					evidence={connection.evidence.map((ev) => ({ links: evidenceLinks(ev, week, sample), quote: ev.quote }))}
+				/>
 			))}
 		</ul>
 		<p class="text-xs text-muted-foreground">

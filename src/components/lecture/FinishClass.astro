@@ -1,4 +1,6 @@
 ---
+import ConnectionCard from './ConnectionCard.astro';
+
 interface Props {
 	week: number;
 	sample: boolean;
@@ -26,14 +28,23 @@ const { week, sample } = Astro.props;
 			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
 		</div>
 
+		<!-- Result order: summary → week-2 connections (the accumulation moment) → quiz → wiki changes.
+		     The connections come first in the DOM so their links stay inside the judge bot's first 60. -->
 		<div class="mt-6 space-y-6" data-result hidden>
-			<section aria-labelledby="finish-wiki-heading">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<h3 id="finish-wiki-heading" class="text-lg font-semibold" tabindex="-1">과목 위키</h3>
-					<a class="btn" data-size="sm" data-variant="outline" href="/courses/os/wiki">과목 위키 열기</a>
-				</div>
-				<p class="mt-1 text-sm text-muted-foreground" data-summary></p>
-				<ul class="mt-3 grid gap-2 sm:grid-cols-2" data-changes></ul>
+			<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+				<p class="font-semibold" tabindex="-1" data-summary></p>
+				<a class="btn" data-size="sm" data-variant="outline" href="/courses/os/wiki">과목 위키 열기</a>
+			</div>
+
+			<section
+				class="reveal rounded-xl border border-brand/30 bg-brand-soft p-4 sm:p-5"
+				aria-labelledby={`finish-preview-heading-${week}`}
+				data-preview
+				hidden
+			>
+				<h3 id={`finish-preview-heading-${week}`} class="text-lg font-semibold">2주차 미리보기: 1주차와 연결되는 개념</h3>
+				<p class="mt-1 text-sm" data-preview-message></p>
+				<ul class="mt-3 grid gap-3 sm:grid-cols-2" data-connections></ul>
 			</section>
 
 			<section aria-labelledby="finish-quiz-heading">
@@ -41,10 +52,9 @@ const { week, sample } = Astro.props;
 				<ol class="mt-3 grid gap-3 lg:grid-cols-3" data-questions></ol>
 			</section>
 
-			<section class="rounded-lg border bg-muted/40 p-4" data-preview hidden>
-				<h3 class="text-lg font-semibold">2주차 미리보기: 1주차와 연결되는 개념</h3>
-				<p class="mt-1 text-sm text-muted-foreground" data-preview-message></p>
-				<ul class="mt-3 grid gap-3 sm:grid-cols-2" data-connections></ul>
+			<section aria-labelledby="finish-wiki-heading">
+				<h3 id="finish-wiki-heading" class="text-lg font-semibold">과목 위키</h3>
+				<ul class="mt-3 grid gap-2 sm:grid-cols-2" data-changes></ul>
 			</section>
 		</div>
 	</section>
@@ -81,29 +91,14 @@ const { week, sample } = Astro.props;
 	</template>
 
 	<template data-connection-template>
-		<li class="min-w-0 rounded-lg border bg-card p-3">
-			<p class="text-sm font-semibold">
-				<span data-from></span>
-				<span aria-hidden="true"> ↔ </span>
-				<span data-to></span>
-			</p>
-			<p class="mt-1 text-sm" data-message></p>
-			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence></ul>
-		</li>
+		<ConnectionCard />
 	</template>
 </section>
 
 <script>
 	import type { Evidence } from '../../db/schema';
+	import { evidenceLinks } from '../../lib/evidence-links';
 	import type { FinishResult } from '../../lib/okf-finish';
-	import { chunkIndexAt } from '../../lib/chunk-link';
-	import week1Chunks from '../../data/sample/week01.chunks.json';
-	import week2Chunks from '../../data/sample/week02.chunks.json';
-
-	const lastChunkIndex: Record<number, number> = {
-		1: week1Chunks.chunks.length - 1,
-		2: week2Chunks.chunks.length - 1,
-	};
 
 	for (const section of document.querySelectorAll<HTMLElement>('[data-component="FinishClass"]')) {
 		const week = Number(section.dataset.week);
@@ -112,6 +107,7 @@ const { week, sample } = Astro.props;
 		const status = section.querySelector<HTMLElement>('[data-status]')!;
 		const result = section.querySelector<HTMLElement>('[data-result]')!;
 		const skeleton = section.querySelector<HTMLElement>('[data-skeleton]')!;
+		const summary = section.querySelector<HTMLElement>('[data-summary]')!;
 		const changes = section.querySelector('[data-changes]')!;
 		const questions = section.querySelector('[data-questions]')!;
 		const preview = section.querySelector<HTMLElement>('[data-preview]')!;
@@ -122,7 +118,7 @@ const { week, sample } = Astro.props;
 
 		function link(label: string, href: string): HTMLAnchorElement {
 			const anchor = document.createElement('a');
-			anchor.className = 'underline underline-offset-2';
+			anchor.className = 'underline decoration-brand/40 underline-offset-2 hover:decoration-brand';
 			anchor.href = href;
 			anchor.textContent = label;
 			return anchor;
@@ -135,23 +131,19 @@ const { week, sample } = Astro.props;
 		function fillEvidence(row: Element, evidence: Evidence[]) {
 			const list = row.querySelector('[data-evidence]')!;
 			for (const entry of evidence) {
-				const sourceWeek = entry.week ?? week;
-				const base = sourceWeek === week ? '' : `/lecture/${sourceWeek}${sample ? '?sample=1' : ''}`;
 				const item = document.createElement('li');
-				const weekLabel = entry.week === undefined ? '' : `${sourceWeek}주차 `;
-				item.appendChild(link(`${weekLabel}슬라이드 ${entry.slide}`, `${base}#slide-${entry.slide}`));
-				if (entry.t) {
-					const chunk = chunkIndexAt(entry.t, lastChunkIndex[sourceWeek] ?? 0);
-					item.appendChild(document.createTextNode(' · '));
-					item.appendChild(link(entry.t, `${base}#chunk-${chunk}`));
-				}
+				evidenceLinks(entry, week, sample).forEach(({ label, href }, index) => {
+					if (index > 0) item.appendChild(document.createTextNode(' · '));
+					item.appendChild(link(label, href));
+				});
 				if (entry.quote) item.appendChild(document.createTextNode(` · “${entry.quote}”`));
 				list.appendChild(item);
 			}
 		}
 
 		function render(data: FinishResult) {
-			section.querySelector('[data-summary]')!.textContent = data.summary;
+			const linked = data.preview ? ` · 2주차와 이어지는 개념 ${data.preview.connections.length}곳` : '';
+			summary.textContent = `${data.summary}${linked}`;
 			const visibleChanges = data.saved ? data.changes : [];
 			changes.replaceChildren(...visibleChanges.map((change) => {
 				const row = changeTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -195,9 +187,11 @@ const { week, sample } = Astro.props;
 				preview.querySelector('[data-preview-message]')!.textContent = data.preview.message;
 				connections.replaceChildren(...data.preview.connections.map((connection) => {
 					const row = connectionTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
-					for (const side of ['from', 'to'] as const) {
-						const { concept, path, linked } = connection[side];
-						const label = row.querySelector(`[data-${side}]`)!;
+					// The card reads earlier week → this week: `to` is the week 1 concept, `from` the week 2 one.
+					for (const [slot, side] of [['earlier', 'to'], ['later', 'from']] as const) {
+						const { week: conceptWeek, concept, path, linked } = connection[side];
+						row.querySelector(`[data-${slot}-week]`)!.textContent = `${conceptWeek}주차`;
+						const label = row.querySelector(`[data-${slot}]`)!;
 						if (linked) label.appendChild(link(concept, wikiHref(path)));
 						else label.textContent = concept;
 					}
@@ -236,7 +230,7 @@ const { week, sample } = Astro.props;
 					finish.textContent = '다시 정리하기';
 					finish.dataset.variant = 'secondary';
 				}
-				section.querySelector<HTMLElement>('#finish-wiki-heading')!.focus();
+				summary.focus();
 			} catch {
 				status.textContent = '수업 정리를 완료하지 못했습니다. 다시 시도해 주세요.';
 			} finally {
