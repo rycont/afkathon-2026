@@ -69,7 +69,9 @@ test('serves the precomputed fallback to sample API requests', async ({ request,
 	});
 });
 
-test('rejects oversized uploads and files that only claim to be WAV', async ({ request, baseURL }) => {
+// The streamed size cap (413) is covered in tests/unit/listen-upload.test.ts: `astro preview`
+// proxies requests to workerd and turns an early 413 on an unread body into a 500.
+test('rejects files that only claim to be WAV', async ({ request, baseURL }) => {
 	const headers = sameOriginHeaders(baseURL);
 	async function upload(size: number) {
 		return request.post('/api/lectures/1/chunks', {
@@ -81,6 +83,5 @@ test('rejects oversized uploads and files that only claim to be WAV', async ({ r
 			},
 		});
 	}
-	expect((await upload(1_170_000)).status()).toBe(413);
 	expect((await upload(120)).status()).toBe(400);
 });
