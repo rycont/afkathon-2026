@@ -6,6 +6,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,8 @@ if (target !== '--local' && target !== '--remote') {
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const wrangler = join(dirname(require.resolve('wrangler/package.json')), 'bin/wrangler.js');
 const dataDir = join(root, 'src/data/sample');
 const readJson = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'));
 const pad = (n) => String(n).padStart(2, '0');
@@ -83,7 +86,7 @@ const outDir = mkdtempSync(join(tmpdir(), 'afk-seed-'));
 try {
 	const sqlFile = join(outDir, 'seed.sql');
 	writeFileSync(sqlFile, sql.join('\n') + '\n');
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', target, '--file', sqlFile, '--yes'], { cwd: root, stdio: 'inherit' });
+	execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'DB', target, '--file', sqlFile, '--yes'], { cwd: root, stdio: 'inherit' });
 	console.log(`Checked sample records for ${COURSE_TITLE} (${COURSE_SLUG}) in ${target.slice(2)}:`, counts);
 } finally {
 	rmSync(outDir, { recursive: true, force: true });
@@ -95,6 +98,7 @@ try {
  * Anything else throws, so a format change fails loudly instead of seeding wrong data.
  */
 function splitFrontmatter(text, path) {
+	text = text.replaceAll('\r\n', '\n');
 	const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
 	if (!m) throw new Error(`${path}: missing frontmatter`);
 	const fm = {};

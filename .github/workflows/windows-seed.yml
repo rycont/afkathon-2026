@@ -1,0 +1,39 @@
+name: Windows sample seed
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-seed.yml
+      - scripts/seed-sample.mjs
+      - src/data/sample/**
+      - drizzle/d1/**
+      - wrangler.jsonc
+      - package-lock.json
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - run: git config --global core.autocrlf true
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run db:migrate:local
+      - name: Seed sample data from the CRLF checkout
+        run: |
+          $sample = 'src/data/sample/wiki/after-week01/course/concepts/context-switch.md'
+          if (-not ([IO.File]::ReadAllText((Resolve-Path $sample).Path).Contains("`r`n"))) {
+            throw "Expected CRLF in $sample"
+          }
+          npm run db:seed:local
