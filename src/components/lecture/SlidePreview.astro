@@ -1,12 +1,49 @@
 ---
-// Owner: #14 슬라이드별 핵심 개념·예습 질문
-// Placeholder from the parallel-work skeleton; the owning issue replaces this file.
+import { and, eq } from 'drizzle-orm';
+import { db, lectures, slides } from '../../db';
+import { samplePreviews } from '../../lib/preprocess-sample';
+
 interface Props {
 	week: number;
 	sample: boolean;
 }
 
 const { week, sample } = Astro.props;
+const material = samplePreviews.find((entry) => entry.week === week);
+const stored = material && !sample
+	? await db.select({ slide: slides.index, keyConcepts: slides.keyConcepts, previewQuestions: slides.previewQuestions })
+		.from(slides).innerJoin(lectures, eq(lectures.id, slides.lectureId))
+		.where(and(eq(lectures.week, week), eq(lectures.slidesPath, material.path)))
+	: [];
 ---
 
-<section data-component="SlidePreview" data-week={week} data-sample={sample ? "1" : "0"}></section>
+{material && (
+	<section data-component="SlidePreview" aria-labelledby="slide-preview-heading" class="flex flex-col gap-4">
+		<h2 id="slide-preview-heading" class="text-xl font-semibold">슬라이드 예습</h2>
+		{material.preview.map((entry) => {
+			const saved = stored.find(({ slide }) => slide === entry.slide);
+			const concepts = saved?.keyConcepts.length ? saved.keyConcepts : entry.keyConcepts;
+			const questions = saved?.previewQuestions.length ? saved.previewQuestions : entry.previewQuestions;
+			const imagePath = `${material.path}slide-${String(entry.slide).padStart(2, '0')}.svg`;
+			return (
+				<article class="card">
+					<header><h3>{entry.slide}. {entry.title}</h3></header>
+					<section class="grid gap-4 md:grid-cols-2">
+						<img src={imagePath} alt={entry.title} loading="lazy" class="w-full rounded-md" />
+						<div class="flex min-w-0 flex-col gap-2">
+							<h4 class="font-semibold">핵심 개념</h4>
+							<ul class="flex flex-wrap gap-2" aria-label="핵심 개념">
+								{concepts.map((concept) => <li class="badge-secondary whitespace-normal">{concept}</li>)}
+							</ul>
+							<h4 class="font-semibold">예습 질문</h4>
+							<ul class="list-disc space-y-1 pl-5">
+								{questions.map((question) => <li>{question}</li>)}
+							</ul>
+							<a class="text-sm underline" href={imagePath}>근거 · 슬라이드 {entry.slide}</a>
+						</div>
+					</section>
+				</article>
+			);
+		})}
+	</section>
+)}
