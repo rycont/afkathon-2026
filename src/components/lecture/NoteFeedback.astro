@@ -48,7 +48,7 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 
 		<p data-feedback-status role="status" class="text-sm text-muted-foreground" hidden></p>
 		<p data-feedback-error role="alert" class="text-sm text-destructive" hidden></p>
-		<div data-feedback-example-action hidden></div>
+		<div class="flex flex-wrap gap-2" data-feedback-example-action hidden></div>
 		<div data-feedback-example class="space-y-2 rounded-lg border border-border bg-muted/50 p-4" hidden>
 			<h3 class="font-semibold">예시 필기 기준 피드백</h3>
 			<blockquote class="text-sm whitespace-pre-wrap wrap-break-word text-muted-foreground"></blockquote>
@@ -66,10 +66,10 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 	</template>
 
 	<template data-feedback-item>
-		<article class="card min-w-0 gap-3 border-s-4 py-4 wrap-break-word text-pretty">
+		<article class="card min-w-0 gap-3 py-4 wrap-break-word text-pretty">
 			<header>
 				<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-					<span class="badge"><span class="inline-flex" data-icon aria-hidden="true"></span><span data-kind></span></span>
+					<span class="badge border-transparent" data-kind-badge><span class="inline-flex" data-icon aria-hidden="true"></span><span data-kind></span></span>
 					<div class="flex flex-wrap items-center gap-1">
 						<button type="button" class="btn" data-size="sm" data-variant="outline" data-apply>필기에 반영</button>
 						<button type="button" class="btn" data-size="sm" data-variant="ghost" data-dismiss>숨기기</button>
@@ -102,8 +102,18 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 	import type { FeedbackResponse, FeedbackTranscriptChunk } from '../../lib/feedback';
 
 	const labels = { missed: '놓친 핵심', misconception: '오개념', connection: '연결' } as const;
-	const variants = { missed: 'secondary', misconception: 'destructive', connection: 'outline' } as const;
-	const borders = { missed: 'border-s-muted-foreground', misconception: 'border-s-destructive', connection: 'border-s-primary' } as const;
+	// #86: each kind uses its DESIGN.md feedback token on the badge and the card border (icon + label
+	// carry the meaning too, so colour is never the only cue). Class names stay literal for Tailwind.
+	const badgeColors = {
+		missed: 'bg-feedback-missed-soft text-feedback-missed',
+		misconception: 'bg-feedback-misconception-soft text-feedback-misconception',
+		connection: 'bg-feedback-connection-soft text-feedback-connection',
+	} as const;
+	const borders = {
+		missed: 'border-feedback-missed/35',
+		misconception: 'border-feedback-misconception/45',
+		connection: 'border-feedback-connection/35',
+	} as const;
 	const svg = (path: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 	const icons = {
 		misconception: svg('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>'),
@@ -233,17 +243,18 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				const card = itemTemplate.content.cloneNode(true) as DocumentFragment;
 				const badge = card.querySelector<HTMLElement>('[data-kind]')!;
 				badge.textContent = labels[item.type];
-				badge.dataset.variant = variants[item.type];
+				card.querySelector<HTMLElement>('[data-kind-badge]')!.classList.add(...badgeColors[item.type].split(' '));
 				card.querySelector('[data-title]')!.textContent = item.title;
 				card.querySelector('[data-message]')!.textContent = item.message;
 				card.querySelector('[data-icon]')!.innerHTML = icons[item.type];
 
 				const article = card.querySelector('article')!;
 				article.dataset.type = item.type;
-				article.classList.add(borders[item.type]);
+				article.classList.add(...borders[item.type].split(' '));
 				cards.push(article);
 				const apply = card.querySelector<HTMLButtonElement>('[data-apply]')!;
-				if (item.type === 'connection') {
+				// Example-note feedback describes a different note, so it must not write into this one (#83).
+				if (item.type === 'connection' || showingExample) {
 					apply.remove();
 				} else {
 					apply.addEventListener('click', () => {
@@ -379,19 +390,36 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 				const { data, source }: FeedbackResponse = await response.json();
 				if (noteInput.value.trim() === note) changedAt = undefined;
 				if (data.exampleNote) {
-					showStatus('피드백을 받지 못했어요. 필기는 그대로 있어요.');
 					exampleNote.textContent = data.exampleNote;
-					const button = exampleButton.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
-					button.addEventListener('click', () => {
+					const retry = document.createElement('button');
+					retry.type = 'button';
+					retry.className = 'btn';
+					retry.dataset.variant = 'outline';
+					retry.dataset.size = 'sm';
+					retry.textContent = '다시 분석하기';
+					retry.addEventListener('click', () => void requestFeedback(true));
+					const showExample = () => {
 						example.hidden = false;
 						renderFeedback(data.items, true);
+						exampleAction.replaceChildren(retry);
+						exampleAction.hidden = false;
+					};
+					if (sample) {
+						// #83: on the sample lecture an unavailable AI still answers, with a clear label,
+						// instead of stopping at a failure the judge has to click past.
+						showExample();
+						showStatus(`지금은 AI가 내 필기를 분석할 수 없어 예시 필기 기준 피드백을 보여 드려요. ${summarize()}`);
+						return;
+					}
+					showStatus('피드백을 받지 못했어요. 필기는 그대로 있어요.');
+					const button = exampleButton.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
+					button.addEventListener('click', () => {
+						showExample();
 						showStatus(summarize());
 						example.tabIndex = -1;
 						example.focus();
-						exampleAction.hidden = true;
-						exampleAction.replaceChildren();
 					});
-					exampleAction.appendChild(button);
+					exampleAction.replaceChildren(button, retry);
 					exampleAction.hidden = false;
 					return;
 				}

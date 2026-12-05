@@ -10,7 +10,7 @@ async function openSample(page: Page) {
 	return page.locator('[data-component="NoteFeedback"]');
 }
 
-test('a custom note can open the fallback example without changing the typed note', async ({ page }) => {
+test('on the sample lecture a custom note gets labelled example feedback right away (#83)', async ({ page }) => {
 	const errors = trackConsoleErrors(page);
 	const section = await openSample(page);
 	const note = '스레드는 코드와 힙을 공유한다.';
@@ -21,9 +21,11 @@ test('a custom note can open the fallback example without changing the typed not
 	expect(response.ok()).toBe(true);
 	expect((await response.json()).source).toBe('fallback');
 
-	await expect(section.getByRole('status')).toContainText('피드백을 받지 못했어요.');
-	await expect(section.getByText('오개념', { exact: true })).toBeHidden();
-	await section.getByRole('button', { name: '예시 피드백 보기' }).click();
+	await expect(section.getByRole('status')).toContainText('예시 필기 기준 피드백을 보여 드려요');
+	await expect(section.getByText('피드백을 받지 못했어요')).toHaveCount(0);
+	await expect(section.getByRole('button', { name: '다시 분석하기' })).toBeVisible();
+	// Example feedback is about another note, so it offers nothing to apply to this one.
+	await expect(section.getByRole('button', { name: '필기에 반영' })).toHaveCount(0);
 	await expect(page.getByPlaceholder(placeholder)).toHaveValue(note);
 	await expect(section.getByRole('heading', { name: '예시 필기 기준 피드백' })).toBeVisible();
 	await expect(section.locator('[data-feedback-example] blockquote')).toHaveText(sample.note);
