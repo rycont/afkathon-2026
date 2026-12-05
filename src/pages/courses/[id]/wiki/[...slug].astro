@@ -1,5 +1,6 @@
 ---
 // #19 과목 위키: 개념 상세 (정의, 등장 주차, 관련 개념 링크, 근거) + "수정" → textarea 저장.
+import { laterWeekLinks } from '../../../../lib/connections-sample';
 import Layout from '../../../../layouts/Layout.astro';
 import { appEvidenceHref } from '../../../../lib/sample-evidence';
 import { SAMPLE_COURSE_SLUG, VISITOR_COOKIE, formatKst, isVisitorId, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
@@ -67,6 +68,12 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 				{fm.tags?.includes('시험 강조') && <span class="badge" data-variant="destructive">시험 강조</span>}
 			</div>
 			{fm.description && <p class="text-muted-foreground">{fm.description}</p>}
+			{laterWeekLinks(entry.path, entry.weeks).map((link) => (
+				<p class="rounded-lg border border-brand/30 bg-brand-soft px-3 py-2 text-sm" data-testid="wiki-later-week">
+					{link.week}주차 <a class="font-semibold underline decoration-brand/40 underline-offset-2" href={link.href}>{link.title}</a>에서
+					다시 나와요. 이어지는 개념: {link.concepts.join(', ')}
+				</p>
+			))}
 			<p class="text-xs text-muted-foreground" data-testid="wiki-edited-at">
 				{fm.edited
 					? `마지막 수정 ${formatKst(entry.updatedAt)} · 직접 수정한 내용`

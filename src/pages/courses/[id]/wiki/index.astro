@@ -1,6 +1,7 @@
 ---
 // #19 과목 위키: 개념 목록 (주차별 등장 표시). D1 행이 예시 번들보다 우선한다.
 import Layout from '../../../../layouts/Layout.astro';
+import { laterWeekLinks } from '../../../../lib/connections-sample';
 import { VISITOR_COOKIE, formatKst, loadWiki } from '../../../../lib/wiki';
 
 export const prerender = false;
@@ -38,6 +39,15 @@ const weeks = [...new Set(concepts.map((e) => Math.min(...e.weeks, 99)))].sort((
 										</a>
 										{e.weeks.map((n) => (
 											<span class="badge" data-variant="outline">{n}주차</span>
+										))}
+										{laterWeekLinks(e.path, e.weeks).map((link) => (
+											<a
+												class="badge border-brand/30 bg-brand-soft text-brand hover:border-brand/60"
+												href={link.href}
+												data-testid="wiki-later-week"
+											>
+												{link.week}주차에 다시 등장
+											</a>
 										))}
 										{e.frontmatter.edited && <span class="badge" data-variant="secondary">직접 수정됨</span>}
 									</div>

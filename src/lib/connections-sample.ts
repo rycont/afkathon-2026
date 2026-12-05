@@ -14,3 +14,22 @@ export function sampleMaterial(week: number): LectureMaterial | null {
 export function sampleConnections(week: number): ConnectionsPayload | null {
 	return cached[week] ?? null;
 }
+
+export type LaterWeekLink = { week: number; title: string; concepts: string[]; href: string };
+
+/**
+ * Later lectures that build on a wiki concept (#62), from the sample connection lists, so the
+ * course wiki shows the accumulation even before that week's class is finished. Weeks the
+ * concept already lists are skipped: its week badges cover them.
+ */
+export function laterWeekLinks(path: string, knownWeeks: number[]): LaterWeekLink[] {
+	return Object.entries(cached).flatMap(([key, payload]) => {
+		const week = Number(key);
+		if (knownWeeks.includes(week)) return [];
+		const concepts = [...new Set(payload.connections
+			.filter((connection) => connection.to.path === path)
+			.map((connection) => connection.from.concept))];
+		if (concepts.length === 0) return [];
+		return [{ week, title: materials[week]?.title ?? `${week}주차 강의`, concepts, href: `/lecture/${week}?sample=1#week-connections` }];
+	});
+}

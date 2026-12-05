@@ -137,3 +137,18 @@ test('a wiki edit containing broken characters is refused with a correction hint
 	await page.goto('/courses/os/wiki/concepts/process');
 	await expect(page.getByTestId('wiki-body')).not.toContainText('�');
 });
+
+test('the wiki shows which week 1 concepts come back in week 2 (#62)', async ({ page }) => {
+	await page.goto('/courses/os/wiki');
+	const pcb = page.getByTestId('wiki-item').filter({ hasText: '프로세스 제어 블록(PCB)' });
+	await expect(pcb.getByTestId('wiki-later-week')).toHaveText('2주차에 다시 등장');
+	const thread = page.getByTestId('wiki-item').filter({ hasText: '스레드(Thread)' });
+	await expect(thread.getByTestId('wiki-later-week')).toHaveCount(0);
+
+	await pcb.getByRole('link', { name: '프로세스 제어 블록(PCB)' }).click();
+	const later = page.getByTestId('wiki-later-week');
+	await expect(later).toContainText('2주차 CPU 스케줄링에서 다시 나와요. 이어지는 개념: CPU 스케줄러');
+	await later.getByRole('link', { name: 'CPU 스케줄링' }).click();
+	await expect(page).toHaveURL(/\/lecture\/2\?sample=1#week-connections$/);
+	await expect(page.getByTestId('week-connections')).toBeInViewport();
+});
