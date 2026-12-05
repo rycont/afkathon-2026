@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-// #19 코스 위키: 예시 데이터로 목록·상세가 보이고, 수정한 내용이 새로고침 후에도 유지된다.
+// #19 과목 위키: 예시 데이터로 목록·상세가 보이고, 수정한 내용이 새로고침 후에도 유지된다.
 test('course wiki: list, detail, edit persists across reload', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 	await page.goto('/courses/os/wiki');
-	await expect(page.getByRole('heading', { name: '운영체제 코스 위키' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: '운영체제 과목 위키' })).toBeVisible();
 	await expect(page.getByTestId('wiki-item').first()).toBeVisible();
 	await expect(page.getByTestId('wiki-week-1')).toContainText('1주차');
 

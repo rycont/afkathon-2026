@@ -1,5 +1,5 @@
 ---
-// #19 코스 위키: 개념 상세 (정의, 등장 주차, 관련 개념 링크, 근거) + "수정" → textarea 저장.
+// #19 과목 위키: 개념 상세 (정의, 등장 주차, 관련 개념 링크, 근거) + "수정" → textarea 저장.
 import Layout from '../../../../layouts/Layout.astro';
 import { formatKst, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
 
@@ -32,9 +32,9 @@ const sources = new Map((fm.sources ?? []).map((s) => [s.id, s]));
 const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e.path));
 ---
 
-<Layout title={`${entry.title} · ${wiki.courseTitle} 코스 위키`}>
+<Layout title={`${entry.title} · ${wiki.courseTitle} 과목 위키`}>
 	<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6" data-page="wiki-detail">
-		<a href={`/courses/${id}/wiki`} class="text-sm text-muted-foreground underline underline-offset-2">← 코스 위키 목록</a>
+		<a href={`/courses/${id}/wiki`} class="text-sm text-muted-foreground underline underline-offset-2">← 과목 위키 목록</a>
 
 		<header class="flex flex-col gap-2">
 			<h1 class="text-2xl font-bold">{entry.title}</h1>

@@ -1,4 +1,4 @@
-// #19 코스 위키: OKF 항목 로딩(D1 + 예시 번들 폴백), 최소 frontmatter 파서, 마크다운 렌더러.
+// #19 과목 위키: OKF 항목 로딩(D1 + 예시 번들 폴백), 최소 frontmatter 파서, 마크다운 렌더러.
 import { eq } from 'drizzle-orm';
 import { concepts, courses, db } from '../db';
 import { isSafeHref } from './safe-href';

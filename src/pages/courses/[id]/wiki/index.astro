@@ -1,5 +1,5 @@
 ---
-// #19 코스 위키: 개념 목록 (주차별 등장 표시). D1 행이 예시 번들보다 우선한다.
+// #19 과목 위키: 개념 목록 (주차별 등장 표시). D1 행이 예시 번들보다 우선한다.
 import Layout from '../../../../layouts/Layout.astro';
 import { formatKst, loadWiki } from '../../../../lib/wiki';
 
@@ -14,11 +14,11 @@ const lectures = wiki.entries.filter((e) => !e.path.startsWith('course/concepts/
 const weeks = [...new Set(concepts.map((e) => Math.min(...e.weeks, 99)))].sort((a, b) => a - b);
 ---
 
-<Layout title={`${wiki.courseTitle} 코스 위키 · AI 스터디 파트너`}>
+<Layout title={`${wiki.courseTitle} 과목 위키 · AI 스터디 파트너`}>
 	<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6" data-page="wiki">
 		<header class="flex flex-col gap-2">
 			<a href="/" class="text-sm text-muted-foreground underline underline-offset-2">← 처음으로</a>
-			<h1 class="text-2xl font-bold">{wiki.courseTitle} 코스 위키</h1>
+			<h1 class="text-2xl font-bold">{wiki.courseTitle} 과목 위키</h1>
 			<p class="text-muted-foreground">
 				강의가 끝날 때마다 AI가 정리한 개념이 쌓입니다. 내용이 틀렸다면 각 항목의 <strong>수정</strong> 버튼으로 바로 고칠 수 있습니다.
 			</p>
