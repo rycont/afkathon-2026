@@ -1,0 +1,195 @@
+name: CI
+
+# Every commit: install -> local D1 migrations -> build -> E2E -> keep the build.
+# The `worker-build` artifact is uploaded only after E2E passed, so a dist that
+# reaches deploy (or anyone downloading it) has always been through E2E (#1).
+# On `main` pushes the verified artifact is deployed to Cloudflare Workers (#9).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Never cancel main: each commit there must end with a verdict.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  verify:
+    name: E2E and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      built: ${{ steps.detect.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Several issues land on main independently. A step whose npm script or
+      # config does not exist yet is skipped with a warning instead of failing,
+      # and turns on by itself as soon as the script appears in package.json.
+      - name: Detect what the repository provides
+        id: detect
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const out = [];
+          const set = (key, value) => out.push(`${key}=${value ? 'true' : 'false'}`);
+          const hasPkg = fs.existsSync('package.json');
+          const pkg = hasPkg ? JSON.parse(fs.readFileSync('package.json', 'utf8')) : {};
+          const scripts = pkg.scripts ?? {};
+          const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+          set('pkg', hasPkg);
+          set('lock', fs.existsSync('package-lock.json'));
+          set('build', scripts.build);
+          set('migrate', scripts['db:migrate:local']);
+          set('e2e', scripts['test:e2e']);
+          set('playwright', deps['@playwright/test']);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, out.join('\n') + '\n');
+          console.log(out.join('\n'));
+          const warn = (ok, msg) => ok || console.log(`::warning title=CI step skipped::${msg}`);
+          warn(hasPkg, 'package.json is not on this commit yet (#4); install, build and E2E are skipped.');
+          if (hasPkg) {
+            warn(scripts['db:migrate:local'], 'npm script "db:migrate:local" is missing (#5); local D1 migrations are skipped.');
+            warn(scripts.build, 'npm script "build" is missing (#4); build is skipped and nothing can be deployed.');
+            warn(scripts['test:e2e'], 'npm script "test:e2e" is missing (#7); E2E is skipped.');
+          }
+          EOF
+
+      - uses: actions/setup-node@v7
+        if: steps.detect.outputs.pkg == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: ${{ steps.detect.outputs.lock == 'true' && 'npm' || '' }}
+
+      - name: Install dependencies
+        if: steps.detect.outputs.pkg == 'true'
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Install Playwright browser
+        if: steps.detect.outputs.playwright == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Apply D1 migrations (local)
+        if: steps.detect.outputs.migrate == 'true'
+        run: npm run db:migrate:local
+
+      - name: Build
+        if: steps.detect.outputs.build == 'true'
+        run: npm run build
+
+      - name: E2E
+        if: steps.detect.outputs.e2e == 'true'
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && steps.detect.outputs.e2e == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() && steps.detect.outputs.e2e == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: docs/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Reached only when every step above succeeded, E2E included.
+      # dist + .wrangler/deploy is exactly what `wrangler deploy` needs: the
+      # adapter writes .wrangler/deploy/config.json pointing into dist/.
+      - name: Upload worker build
+        if: steps.detect.outputs.build == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-build
+          path: |
+            dist/
+            .wrangler/deploy/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Cloudflare Workers
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check deploy prerequisites
+        id: gate
+        env:
+          BUILT: ${{ needs.verify.outputs.built }}
+        run: |
+          go=true
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning title=Deploy skipped::Repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set. See README > 배포."
+            go=false
+          fi
+          if [ "$BUILT" != "true" ]; then
+            echo "::warning title=Deploy skipped::The verify job produced no worker-build artifact (no build script yet)."
+            go=false
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          if [ "$go" != "true" ]; then
+            echo "Deploy skipped. Verification still passed; see the warnings on this run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.gate.outputs.go == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.gate.outputs.go == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.gate.outputs.go == 'true'
+        run: npm ci
+
+      # Runs before the artifact is restored, so wrangler reads the root
+      # wrangler.jsonc (and its migrations_dir) rather than the built config.
+      - name: Apply D1 migrations (remote)
+        if: steps.gate.outputs.go == 'true'
+        run: npx wrangler d1 migrations apply DB --remote
+
+      - name: Download verified worker build
+        if: steps.gate.outputs.go == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: worker-build
+
+      - name: Deploy
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          set -o pipefail
+          npx wrangler deploy | tee deploy.log
+          url=$(grep -Eo 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | head -n 1 || true)
+          {
+            echo "### Deployed"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- URL: ${url:-see the log of this step}"
+          } >> "$GITHUB_STEP_SUMMARY"
