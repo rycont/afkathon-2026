@@ -93,7 +93,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 	const week = Number(params.week);
 	const headers = { 'cache-control': 'no-store' };
 	if (week !== 1 && week !== 2) {
-		return Response.json({ error: '강의를 찾을 수 없습니다.' }, { status: 404, headers });
+		return Response.json({ error: '강의를 찾을 수 없어요.' }, { status: 404, headers });
 	}
 
 	let body: unknown;
@@ -107,7 +107,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 	}
 	if (!body || typeof body !== 'object' || !('sample' in body) || typeof body.sample !== 'boolean' ||
 		!('note' in body) || typeof body.note !== 'string') {
-		return Response.json({ error: '수업 종료 요청을 읽을 수 없습니다.' }, { status: 400, headers });
+		return Response.json({ error: '수업 종료 요청을 읽을 수 없어요.' }, { status: 400, headers });
 	}
 	if (body.note.length > MAX_NOTE_LENGTH) {
 		return Response.json({ error: '필기는 4,000자 이내로 줄여 주세요.' }, { status: 413, headers });
@@ -185,13 +185,13 @@ export const POST: APIRoute = async ({ params, request }) => {
 
 	const created = changes.filter(({ action }) => action === 'created').length;
 	const refined = changes.filter(({ action }) => action === 'refined').length;
-	let summary = '이번에는 과목 위키를 저장하지 못했습니다.';
+	let summary = '이번에는 과목 위키를 저장하지 못했어요.';
 	if (saved) {
 		const counts = [
 			created ? `${created}개 새로 추가` : '',
 			refined ? `${refined}개 보완` : '',
 		].filter(Boolean);
-		summary = counts.length ? `위키 문서 ${counts.join(' · ')}` : '기존 위키 문서에 변경 사항이 없습니다.';
+		summary = counts.length ? `위키 문서 ${counts.join(' · ')}` : '과목 위키에 바뀐 내용이 없어요.';
 	}
 	const result: FinishResult = {
 		saved,

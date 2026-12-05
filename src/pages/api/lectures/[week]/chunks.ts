@@ -33,7 +33,7 @@ async function findLectureId(week: number): Promise<number | undefined> {
 
 export const POST: APIRoute = async ({ params, request, url }) => {
 	const lecture = sampleLecture(Number(params.week));
-	if (!lecture) return json({ error: '수업을 찾을 수 없습니다.' }, 404);
+	if (!lecture) return json({ error: '수업을 찾을 수 없어요.' }, 404);
 	const sample = url.searchParams.get('sample') === '1';
 	if (!sample && url.searchParams.get('start') === '1') {
 		const lectureId = await findLectureId(lecture.week);
@@ -52,7 +52,7 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 		form = await readUploadForm(request, MAX_AUDIO_BYTES + 64_000);
 	} catch (error) {
 		if (error instanceof UploadTooLargeError) return json({ error: '음성 파일이 너무 큽니다.' }, 413);
-		return json({ error: '녹음 요청을 읽을 수 없습니다.' }, 400);
+		return json({ error: '녹음 요청을 읽을 수 없어요.' }, 400);
 	}
 	const rawIndex = form.get('chunk_index');
 	if (typeof rawIndex !== 'string' || !/^\d{1,6}$/.test(rawIndex)) {
@@ -60,7 +60,7 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 	}
 	const index = Number(rawIndex);
 	const fixture = lecture.chunks[index];
-	if (sample && !fixture) return json({ error: '예시 전사 구간을 찾을 수 없습니다.' }, 404);
+	if (sample && !fixture) return json({ error: '예시 전사 구간을 찾을 수 없어요.' }, 404);
 	const audio = form.get('audio');
 	const previous = form.get('previous') ?? '';
 	const baseIndex = Number(form.get('base_index') ?? 0);
@@ -76,7 +76,7 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 		(runStartedAt !== null && (!Number.isSafeInteger(runStartedAt) || runStartedAt <= 0)) ||
 		!Number.isFinite(end) || end <= start || end > start + CHUNK_SECONDS ||
 		typeof previous !== 'string' || previous.length > MAX_TEXT_LENGTH)) {
-		return json({ error: '녹음 파일 또는 구간 정보가 올바르지 않습니다.' }, 400);
+		return json({ error: '녹음 파일이나 구간 정보가 올바르지 않아요.' }, 400);
 	}
 	const bytes = !sample && audio instanceof File ? await audio.arrayBuffer() : undefined;
 	if (bytes) {
@@ -120,7 +120,7 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 	if (sample && fixture) {
 		return json({ data: { index, start: fixture.start, end: fixture.end, ...result.data }, source: result.source, saved: false });
 	}
-	if (result.source === 'fallback') return json({ error: '전사를 완료하지 못했습니다. 잠시 후 다시 녹음해 주세요.' }, 503);
+	if (result.source === 'fallback') return json({ error: '전사를 끝내지 못했어요. 잠시 뒤 다시 녹음해 주세요.' }, 503);
 	const data = { index, start, end, slide: result.data.slide, text: removeOverlap(String(previous), result.data.text) };
 	let saved = false;
 	if (lectureId !== undefined) {

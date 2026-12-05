@@ -158,11 +158,11 @@ test('finish still shows quizzes and preview when persistence fails', async ({ p
 		const data = await response.json() as FinishResult;
 		await route.fulfill({
 			response,
-			json: { ...data, saved: false, summary: '이번에는 과목 위키를 저장하지 못했습니다.' },
+			json: { ...data, saved: false, summary: '이번에는 과목 위키를 저장하지 못했어요.' },
 		});
 	});
 	const { finish } = await finishLecture(page);
-	await expect(finish.getByText('이번에는 과목 위키를 저장하지 못했습니다.')).toBeVisible();
+	await expect(finish.getByText('이번에는 과목 위키를 저장하지 못했어요.')).toBeVisible();
 	await expect(finish.getByRole('status')).toBeHidden();
 	await expect(finish.getByRole('button', { name: '정답과 근거 보기' })).toHaveCount(3);
 	await expect(finish.getByRole('heading', { name: '2주차 미리보기: 1주차와 연결되는 개념' })).toBeVisible();

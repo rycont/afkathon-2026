@@ -75,7 +75,7 @@ export async function recordLecture(
 	};
 	processor.addEventListener('processorerror', fail, { once: true });
 	for (const track of tracks) {
-		track.addEventListener('ended', () => fail(new Error('마이크 연결이 끊어졌습니다.')), { once: true });
+		track.addEventListener('ended', () => fail(new Error('마이크 연결이 끊어졌어요.')), { once: true });
 	}
 	source.connect(processor);
 	// The worklet leaves its output silent while processing microphone input.
@@ -84,7 +84,7 @@ export async function recordLecture(
 	return () => {
 		if (!closed && stopTimer === undefined) {
 			processor.port.postMessage('stop');
-			stopTimer = setTimeout(() => fail(new Error('녹음 종료에 실패했습니다.')), 1500);
+			stopTimer = setTimeout(() => fail(new Error('녹음을 끝내지 못했어요.')), 1500);
 		}
 		return promise;
 	};

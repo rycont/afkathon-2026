@@ -32,7 +32,9 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 					maxlength={FEEDBACK_NOTE_MAX}
 					rows={5}
 					required
+					aria-describedby="lecture-note-hint"
 				></textarea>
+				<p id="lecture-note-hint" class="text-xs text-muted-foreground">Ctrl+Enter(Mac은 ⌘+Enter)로도 피드백을 받을 수 있어요.</p>
 			</div>
 			<div class="flex flex-wrap items-center gap-2">
 				<button type="submit" class="btn">피드백 받기</button>

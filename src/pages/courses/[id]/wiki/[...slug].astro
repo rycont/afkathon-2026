@@ -27,12 +27,12 @@ if (Astro.request.method === 'POST') {
 		visitor = crypto.randomUUID();
 		Astro.cookies.set(VISITOR_COOKIE, visitor, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30 });
 	}
-	if (!body) error = '내용을 비워 둘 수 없습니다. 고친 내용을 입력해 주세요.';
+	if (!body) error = '내용을 비워 둘 수 없어요. 고친 내용을 입력해 주세요.';
 	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
 	else if (openedAt === String(entry.updatedAt ?? '') && await saveEntry(id, entry, body, visitor) !== null) {
 		return Astro.redirect(`/courses/${id}/wiki/${slug}?saved=1`, 303);
 	} else {
-		error = '수정하는 동안 이 항목이 바뀌었습니다. 아래 최신 내용을 확인하고 다시 저장해 주세요.';
+		error = '수정하는 동안 이 항목이 바뀌었어요. 아래 최신 내용을 확인하고 다시 저장해 주세요.';
 		staleDraft = body;
 		// Show the version that won, not the one loaded before the conflicting write.
 		entry = (await loadWiki(id, visitor))?.entries.find((e) => e.slug === slug) ?? entry;
@@ -74,8 +74,8 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 
 		{saved && (
 			<div class="alert" role="status" data-testid="wiki-saved">
-				<h2>저장했습니다</h2>
-				<section>새로고침해도 고친 내용이 그대로 남습니다.</section>
+				<h2>저장했어요</h2>
+				<section>새로고침해도 고친 내용이 그대로 남아요.</section>
 			</div>
 		)}
 
@@ -93,7 +93,7 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 		<form method="post" id="edit" class="card" data-edit-form hidden={!editing}>
 			<section class="flex flex-col gap-3">
 				<h2 class="font-semibold">내용 수정</h2>
-				<p class="text-sm text-muted-foreground">마크다운 그대로 고칠 수 있습니다. [^근거ID] 표시는 아래 근거 목록과 연결됩니다.</p>
+				<p class="text-sm text-muted-foreground">마크다운 그대로 고칠 수 있어요. [^근거ID] 표시는 아래 근거 목록과 이어져요.</p>
 				{error && <p class="text-sm text-destructive" role="alert" data-testid="wiki-edit-error">{error}</p>}
 				{staleDraft && (
 					<div class="flex flex-col gap-1 text-sm" data-testid="wiki-stale-draft">

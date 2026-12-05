@@ -14,8 +14,8 @@ for (const viewport of [
 
 		const response = await page.goto(MISSING_PATH);
 		expect(response?.status()).toBe(404);
-		await expect(page).toHaveTitle(/페이지를 찾을 수 없습니다/);
-		await expect(page.getByRole('heading', { name: '페이지를 찾을 수 없습니다', level: 1 })).toBeVisible();
+		await expect(page).toHaveTitle(/페이지를 찾을 수 없어요/);
+		await expect(page.getByRole('heading', { name: '페이지를 찾을 수 없어요', level: 1 })).toBeVisible();
 		await expect(page.getByRole('link', { name: '첫 화면으로' })).toHaveAttribute('href', '/');
 		const sample = page.getByRole('link', { name: '예시 데이터로 체험하기' });
 		await expect(sample).toHaveAttribute('href', '/lecture/1?sample=1');

@@ -18,7 +18,7 @@ const { week, sample } = Astro.props;
 >
 	<header>
 		<h2 id="finish-heading">수업 정리</h2>
-		<p>강의와 필기를 바탕으로 과목 위키를 정리하고 복습 퀴즈 3문항을 만듭니다.</p>
+		<p>강의와 필기를 바탕으로 과목 위키를 정리하고 복습 퀴즈 3문항을 만들어요.</p>
 	</header>
 	<section>
 		<button type="button" class="btn w-full sm:w-auto" data-finish>수업 종료 · 위키 업데이트</button>
@@ -206,7 +206,7 @@ const { week, sample } = Astro.props;
 		finish.addEventListener('click', async () => {
 			finish.disabled = true;
 			status.hidden = false;
-			status.textContent = '위키와 복습 퀴즈를 준비하고 있습니다.';
+			status.textContent = '위키와 복습 퀴즈를 준비하고 있어요.';
 			skeleton.hidden = !result.hidden;
 			const note = document.querySelector<HTMLTextAreaElement>('[data-component="NoteFeedback"] textarea');
 			try {
@@ -235,7 +235,7 @@ const { week, sample } = Astro.props;
 				summary.focus({ preventScroll: true });
 				summary.scrollIntoView({ block: 'start' });
 			} catch {
-				status.textContent = '수업 정리를 완료하지 못했습니다. 다시 시도해 주세요.';
+				status.textContent = '수업 정리를 끝내지 못했어요. 다시 시도해 주세요.';
 			} finally {
 				skeleton.hidden = true;
 				finish.disabled = false;
