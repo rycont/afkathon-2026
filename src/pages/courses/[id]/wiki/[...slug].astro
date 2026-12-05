@@ -27,7 +27,14 @@ if (Astro.request.method === 'POST') {
 const saved = Astro.url.searchParams.get('saved') === '1';
 const editing = Astro.url.searchParams.get('edit') === '1' || !!error;
 const fm = entry.frontmatter;
-const { html, notes } = renderMarkdown(entry.body, id);
+// A body that breaks the renderer must not take down the page: the edit form below is how it gets fixed.
+let rendered: ReturnType<typeof renderMarkdown> | undefined;
+try {
+	rendered = renderMarkdown(entry.body, id);
+} catch (renderError) {
+	console.warn('[wiki] Unable to render entry body', entry.path, renderError);
+}
+const notes = rendered?.notes ?? [];
 const sources = new Map((fm.sources ?? []).map((s) => [s.id, s]));
 const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e.path));
 ---
@@ -59,7 +66,9 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 
 		<article class="card" data-testid="wiki-body">
 			<section class="flex flex-col gap-2 leading-relaxed">
-				<Fragment set:html={html} />
+				{rendered
+					? <Fragment set:html={rendered.html} />
+					: <pre class="whitespace-pre-wrap text-sm">{entry.body}</pre>}
 				<div class="pt-2">
 					<button type="button" class="btn" data-variant="outline" data-edit-toggle data-testid="wiki-edit-button">수정</button>
 				</div>
