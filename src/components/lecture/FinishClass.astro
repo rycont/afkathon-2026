@@ -168,12 +168,13 @@ const { week, sample } = Astro.props;
 				toggle.setAttribute('aria-controls', answer.id);
 				toggle.addEventListener('click', () => {
 					answer.hidden = !answer.hidden;
+					if (answer.hidden) answer.querySelector('[data-evidence]')!.replaceChildren();
+					else fillEvidence(answer, quiz.evidence);
 					toggle.setAttribute('aria-expanded', String(!answer.hidden));
 					toggle.textContent = answer.hidden ? '정답과 근거 보기' : '정답과 근거 접기';
 				});
 				row.querySelector('[data-correct]')!.textContent = `정답 · ${quiz.choices[quiz.answer]}`;
 				row.querySelector('[data-explanation]')!.textContent = quiz.explanation;
-				fillEvidence(row, quiz.evidence);
 				return row;
 			}));
 

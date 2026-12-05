@@ -1,31 +1,30 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { trackConsoleErrors } from './helpers';
 
 // Judge-bot core flow (AGENTS.md > Product > "Core flow for the judge bot", #20).
 // Only what the bot can do: click links/buttons, type into inputs found by placeholder.
 // Runs without GEMINI_API_KEY, so every AI step must come from the cached fallback.
 const SCREENSHOT_DIR = path.resolve('docs', 'screenshots');
-const INTERACTIVE = 'a[href], button, input, textarea, select, [tabindex]';
+const INTERACTIVE = 'a[href], button, input, textarea, select, [tabindex], [role=button]';
 
 /** The bot only sees the first 60 interactive elements (hidden ones included). */
-async function expectWithinFirst60(page: Page, name: string | RegExp) {
-	const target = page.getByRole('button', { name }).or(page.getByRole('link', { name })).first();
+async function expectWithinFirst60(target: Locator) {
 	await expect(target).toBeVisible();
-	const handle = await target.elementHandle();
-	const index = await page.evaluate(
-		([selector, element]) => [...document.querySelectorAll(selector as string)].indexOf(element as Element),
-		[INTERACTIVE, handle] as const,
+	const index = await target.evaluate(
+		(element, selector) => [...document.querySelectorAll(selector)].indexOf(element),
+		INTERACTIVE,
 	);
-	expect(index, `"${name}" position among interactive elements`).toBeGreaterThanOrEqual(0);
-	expect(index, `"${name}" position among interactive elements`).toBeLessThan(60);
+	expect(index, `${target} position among interactive elements`).toBeGreaterThanOrEqual(0);
+	expect(index, `${target} position among interactive elements`).toBeLessThan(60);
 }
 
 async function startSample(page: Page) {
 	await page.goto('/');
-	await expectWithinFirst60(page, '예시 데이터로 체험하기');
-	await page.getByRole('link', { name: '예시 데이터로 체험하기' }).click();
+	const start = page.getByRole('link', { name: '예시 데이터로 체험하기' });
+	await expectWithinFirst60(start);
+	await start.click();
 	await page.waitForURL(/\/lecture\/1/);
 }
 
@@ -43,26 +42,37 @@ test.describe('심사 봇 핵심 흐름', () => {
 		await expect(transcript.getByRole('listitem').first()).toBeVisible();
 		await expect(transcript.getByRole('link', { name: /번 슬라이드/ }).first()).toBeVisible();
 
-		// 2단계: 필기 입력 → 피드백 받기 → 근거가 붙은 피드백
-		await page.getByPlaceholder(/필기/).first().fill('PCB에는 프로세스 상태와 레지스터 값이 저장된다. 문맥 교환 때 PCB를 저장하고 복원한다.');
-		await expectWithinFirst60(page, '피드백 받기');
-		await page.getByRole('button', { name: '피드백 받기' }).click();
+		// 2단계: 예시 필기 불러오기 → 피드백 받기 → 근거가 붙은 피드백
+		const example = page.getByRole('button', { name: '예시 필기 불러오기' });
+		await expectWithinFirst60(example);
+		await example.click();
+		const requestFeedback = page.getByRole('button', { name: '피드백 받기' });
+		await expectWithinFirst60(requestFeedback);
+		await requestFeedback.click();
 		const feedback = page.getByLabel('필기 피드백 결과');
 		await expect(feedback).toBeVisible({ timeout: 30_000 });
-		await expect(feedback.getByRole('list', { name: '근거' }).first()).toBeVisible();
+		await expect(feedback.getByRole('heading', { name: '스레드는 코드와 힙을 공유한다' })).toBeVisible();
 
 		// 3단계: 수업 종료 · 위키 업데이트 → 위키 변경, 퀴즈 3문항, 2주차 연결
-		await expectWithinFirst60(page, '수업 종료 · 위키 업데이트');
-		await page.getByRole('button', { name: '수업 종료 · 위키 업데이트' }).click();
+		const finish = page.getByRole('button', { name: '수업 종료 · 위키 업데이트' });
+		await expectWithinFirst60(finish);
+		await finish.click();
 		const quiz = page.getByRole('region', { name: '복습 퀴즈 3문항' });
 		await expect(quiz).toBeVisible({ timeout: 30_000 });
 		await expect(quiz.locator('[data-questions] > li')).toHaveCount(3);
 		await expect(page.getByRole('heading', { name: '과목 위키', exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /2주차 미리보기/ })).toBeVisible();
+		const firstConnection = page.locator('[data-connections] > li').first();
+		await expectWithinFirst60(firstConnection.getByRole('link', { name: '프로세스 상태' }));
+		const week2Slide = firstConnection.getByRole('link', { name: '2주차 슬라이드 2' });
+		await expectWithinFirst60(week2Slide);
 
 		await page.waitForLoadState('networkidle');
 		await quiz.scrollIntoViewIfNeeded();
 		await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'judge-flow-step3.png'), animations: 'disabled' });
+		await week2Slide.click();
+		await expect(page).toHaveURL(/\/lecture\/2\?sample=1#slide-2$/);
+		await expect(page.locator('#slide-2')).toHaveAttribute('aria-current', 'true');
 		expect(errors, 'browser console errors').toEqual([]);
 	});
 
