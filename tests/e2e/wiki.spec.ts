@@ -172,3 +172,40 @@ test('wiki detail presents an accessible heading order and one set of related co
 	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 	await page.screenshot({ path: testInfo.outputPath('wiki-evidence-mobile.png'), fullPage: true });
 });
+
+// #76 The numeric course URL is the same sample course: edits stay per visitor, and the hidden
+// course that stores visitors' copies is never served.
+test('numeric course URLs neither write the shared wiki nor expose visitor copies', async ({ browser }) => {
+	const { execFileSync } = await import('node:child_process');
+	const courseId = (slug: string) => {
+		const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command',
+			`SELECT id FROM courses WHERE slug = '${slug}'`], { encoding: 'utf8' });
+		return (JSON.parse(out)[0].results[0] as { id: number } | undefined)?.id;
+	};
+	const os = courseId('os');
+	expect(os).toBeDefined();
+
+	const editor = await browser.newContext();
+	const page = await editor.newPage();
+	const marker = `숫자 경로에서 고친 내용 ${Date.now()}`;
+	await page.goto(`/courses/${os}/wiki/concepts/multithreading?edit=1`);
+	const textarea = page.getByPlaceholder('개념 설명을 고쳐 쓰세요', { exact: false });
+	await textarea.fill(`${await textarea.inputValue()}\n\n- ${marker}`);
+	await page.getByTestId('wiki-save-button').click();
+	await expect(page.getByTestId('wiki-saved')).toBeVisible();
+	await expect(page.getByTestId('wiki-body')).toContainText(marker);
+	expect((await editor.cookies()).some(({ name }) => name === 'wiki_visitor')).toBe(true);
+
+	const visitor = await browser.newContext();
+	const fresh = await visitor.newPage();
+	await fresh.goto('/courses/os/wiki/concepts/multithreading');
+	await expect(fresh.getByTestId('wiki-body')).not.toContainText(marker);
+
+	const hidden = courseId('os-visitor');
+	expect(hidden).toBeDefined();
+	for (const path of [`/courses/${hidden}/wiki`, '/courses/os-visitor/wiki']) {
+		expect((await fresh.goto(path))?.status(), path).toBe(404);
+	}
+	await editor.close();
+	await visitor.close();
+});

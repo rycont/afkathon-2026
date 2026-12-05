@@ -154,7 +154,7 @@ export async function findCourse(id: string) {
 export async function loadWiki(
 	id: string,
 	visitor?: string,
-): Promise<{ courseTitle: string; entries: WikiEntry[] } | null> {
+): Promise<{ courseTitle: string; entries: WikiEntry[]; sample: boolean } | null> {
 	if (id === VISITOR_COURSE_SLUG) return null;
 	let course: Awaited<ReturnType<typeof findCourse>>;
 	let rows: (typeof concepts.$inferSelect)[] = [];
@@ -169,6 +169,8 @@ export async function loadWiki(
 		rows = [];
 	}
 	if (!course && id !== SAMPLE_COURSE_SLUG) return null;
+	// #76 Visitors' copies live in a hidden course; never serve it, however it is addressed (slug or id).
+	if (course?.slug === VISITOR_COURSE_SLUG) return null;
 	const isSample = id === SAMPLE_COURSE_SLUG || course?.slug === SAMPLE_COURSE_SLUG;
 	const byPath = new Map<string, WikiEntry>();
 	if (isSample) {
@@ -196,7 +198,7 @@ export async function loadWiki(
 	const entries = [...byPath.values()].sort(
 		(a, b) => (Math.min(...a.weeks, 99) - Math.min(...b.weeks, 99)) || a.path.localeCompare(b.path),
 	);
-	return { courseTitle: course?.title ?? SAMPLE_COURSE_TITLE, entries };
+	return { courseTitle: course?.title ?? SAMPLE_COURSE_TITLE, entries, sample: isSample };
 }
 
 /**

@@ -3,7 +3,7 @@
 import { laterWeekLinks } from '../../../../lib/connections-sample';
 import Layout from '../../../../layouts/Layout.astro';
 import { appEvidenceHref } from '../../../../lib/sample-evidence';
-import { SAMPLE_COURSE_SLUG, VISITOR_COOKIE, formatKst, isVisitorId, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
+import { VISITOR_COOKIE, formatKst, isVisitorId, loadWiki, renderMarkdown, saveEntry } from '../../../../lib/wiki';
 
 export const prerender = false;
 
@@ -24,9 +24,12 @@ if (Astro.request.method === 'POST') {
 	const body = String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim();
 	// The version the editor was opened on: '' for an entry that was not in D1 yet.
 	const openedAt = String(form.get('updatedAt') ?? '');
-	if (id === SAMPLE_COURSE_SLUG && !isVisitorId(visitor)) {
+	// #76 Decide by the resolved course, not the URL spelling: /courses/<numeric id> is the sample too.
+	if (wiki.sample && !isVisitorId(visitor)) {
 		visitor = crypto.randomUUID();
-		Astro.cookies.set(VISITOR_COOKIE, visitor, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30 });
+		Astro.cookies.set(VISITOR_COOKIE, visitor, {
+			path: '/', httpOnly: true, sameSite: 'lax', secure: Astro.url.protocol === 'https:', maxAge: 60 * 60 * 24 * 30,
+		});
 	}
 	if (!body) error = '내용을 입력해 주세요.';
 	else if (body.length > BODY_MAX) error = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 입력해 주세요.`;
