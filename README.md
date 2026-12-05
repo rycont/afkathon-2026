@@ -28,19 +28,18 @@ GitHub에서 [저장소](https://github.com/rycont/afkathon-2026)를 포크한 �
 git remote add fork https://github.com/<GitHub 아이디>/afkathon-2026.git
 ```
 
-### 4. 작업 브랜치 만들기
+### 4. `main`에서 작업하기
 
-`main` 브랜치로 이동한 뒤, 각자 작업할 브랜치를 새로 만든다. `main`에 직접 커밋하지 않는다.
+따로 브랜치를 만들지 않고 `main` 브랜치에서 바로 작업한다.
 
 ```sh
 git switch main
-git switch -c <브랜치 이름>
 ```
 
 ### 5. PR 올리기
 
-작업을 커밋한 뒤 브랜치를 내 포크에 push하고, GitHub에서 원래 저장소의 `main`으로 PR을 연다.
+작업을 커밋한 뒤 내 포크의 `main`에 push하고, GitHub에서 원래 저장소의 `main`으로 PR을 연다.
 
 ```sh
-git push -u fork <브랜치 이름>
+git push -u fork main
 ```
