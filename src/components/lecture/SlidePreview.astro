@@ -41,31 +41,30 @@ const [lecture] = material && !sample
 				<p class="text-sm text-muted-foreground" role="status" data-pdf-status hidden></p>
 			</div>
 		)}
-		{material.preview.map((entry) => {
-			const saved = stored.find(({ slide }) => slide === entry.slide);
-			const concepts = saved?.keyConcepts.length ? saved.keyConcepts : entry.keyConcepts;
-			const questions = saved?.previewQuestions.length ? saved.previewQuestions : entry.previewQuestions;
-			const imagePath = `${material.path}slide-${String(entry.slide).padStart(2, '0')}.svg`;
-			return (
-				<article class="card" data-preview-slide={entry.slide}>
-					<header><h3>{entry.slide}. {entry.title}</h3></header>
-					<section class="grid gap-4 md:grid-cols-2">
-						<img src={imagePath} alt={entry.title} loading="lazy" class="w-full rounded-md" />
-						<div class="flex min-w-0 flex-col gap-2">
-							<h4 class="font-semibold">핵심 개념</h4>
+		<!-- #55: a compact list; the slide images already live in the viewer above, and each title links there. -->
+		<ol class="grid gap-3 md:grid-cols-2">
+			{material.preview.map((entry) => {
+				const saved = stored.find(({ slide }) => slide === entry.slide);
+				const concepts = saved?.keyConcepts.length ? saved.keyConcepts : entry.keyConcepts;
+				const questions = saved?.previewQuestions.length ? saved.previewQuestions : entry.previewQuestions;
+				return (
+					<li class="min-w-0">
+						<article class="flex h-full flex-col gap-2 rounded-lg border p-4" data-preview-slide={entry.slide}>
+							<header class="flex items-baseline justify-between gap-3">
+								<h3 class="font-semibold">{entry.slide}. {entry.title}</h3>
+								<a class="shrink-0 text-xs text-muted-foreground underline underline-offset-2" href={`#slide-${entry.slide}`}>근거 · 슬라이드 {entry.slide}</a>
+							</header>
 							<ul class="flex flex-wrap gap-1.5" aria-label="핵심 개념" data-concepts>
 								{concepts.map((concept) => <li class="badge whitespace-normal" data-variant="secondary">{concept}</li>)}
 							</ul>
-							<h4 class="font-semibold">예습 질문</h4>
-							<ul class="list-disc space-y-1 pl-5" data-questions>
+							<ul class="list-disc space-y-1 pl-5 text-sm" aria-label="예습 질문" data-questions>
 								{questions.map((question) => <li>{question}</li>)}
 							</ul>
-							<a class="text-sm underline" href={`#slide-${entry.slide}`}>근거 · 슬라이드 {entry.slide}</a>
-						</div>
-					</section>
-				</article>
-			);
-		})}
+						</article>
+					</li>
+				);
+			})}
+		</ol>
 	</section>
 )}
 
