@@ -1,6 +1,6 @@
 ---
-// Owner: #16 필기 피드백 (심사 2단계)
-// Placeholder from the parallel-work skeleton; the owning issue replaces this file.
+import { FEEDBACK_NOTE_MAX } from '../../lib/feedback-timing';
+
 interface Props {
 	week: number;
 	sample: boolean;
@@ -9,4 +9,211 @@ interface Props {
 const { week, sample } = Astro.props;
 ---
 
-<section data-component="NoteFeedback" data-week={week} data-sample={sample ? "1" : "0"}></section>
+<section class="card min-w-0" data-component="NoteFeedback" data-week={week} data-sample={sample ? '1' : '0'} aria-labelledby="note-feedback-title">
+	<header>
+		<h2 id="note-feedback-title">필기 피드백</h2>
+		<p>수업 근거와 함께 놓친 핵심, 오개념, 연결을 확인해 보세요.</p>
+	</header>
+	<section class="space-y-4">
+		<form class="space-y-3">
+			<div class="field">
+				<label for="lecture-note" class="sr-only">수업 필기</label>
+				<textarea
+					id="lecture-note"
+					class="textarea min-h-32"
+					placeholder="수업을 들으며 필기를 적어 보세요"
+					maxlength={FEEDBACK_NOTE_MAX}
+					rows={5}
+					required
+				></textarea>
+			</div>
+			<button type="submit" class="btn">피드백 받기</button>
+		</form>
+
+		<p data-feedback-status role="status" class="text-sm text-muted-foreground" hidden></p>
+		<p data-feedback-error role="alert" class="text-sm text-destructive" hidden></p>
+		<div data-feedback-results aria-label="필기 피드백 결과" class="grid gap-3 md:grid-cols-2" hidden></div>
+	</section>
+
+	<template data-feedback-item>
+		<article class="card min-w-0 gap-3 py-4 wrap-break-word">
+			<header>
+				<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+					<span class="badge" data-kind></span>
+					<button type="button" class="btn btn-sm" data-variant="ghost" data-dismiss>숨기기</button>
+				</div>
+				<h3 class="font-semibold" data-title></h3>
+			</header>
+			<section class="space-y-3 text-sm">
+				<p data-message></p>
+				<ul class="space-y-3" aria-label="근거" data-evidence></ul>
+			</section>
+		</article>
+	</template>
+
+	<template data-feedback-citation>
+		<li class="space-y-1 border-s-2 border-border ps-3">
+			<div class="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+				<a class="underline underline-offset-2" data-slide></a>
+				<a class="underline underline-offset-2" data-chunk></a>
+			</div>
+			<blockquote class="text-muted-foreground"></blockquote>
+		</li>
+	</template>
+</section>
+
+<script>
+	import { nextAutomaticFeedbackAt } from '../../lib/feedback-timing';
+	import type { FeedbackResponse } from '../../lib/feedback';
+
+	const labels = { missed: '놓친 핵심', misconception: '오개념', connection: '연결' } as const;
+	const variants = { missed: 'secondary', misconception: 'destructive', connection: 'outline' } as const;
+
+	for (const section of document.querySelectorAll<HTMLElement>('[data-component="NoteFeedback"]')) {
+		const form = section.querySelector('form')!;
+		const noteInput = form.querySelector('textarea')!;
+		const submit = form.querySelector('button')!;
+		const status = section.querySelector<HTMLElement>('[data-feedback-status]')!;
+		const error = section.querySelector<HTMLElement>('[data-feedback-error]')!;
+		const results = section.querySelector<HTMLElement>('[data-feedback-results]')!;
+		const itemTemplate = section.querySelector<HTMLTemplateElement>('[data-feedback-item]')!;
+		const citationTemplate = section.querySelector<HTMLTemplateElement>('[data-feedback-citation]')!;
+		const week = Number(section.dataset.week);
+		const sample = section.dataset.sample === '1';
+
+		let lastRequestedAt = -Infinity;
+		let changedAt: number | undefined;
+		let lastReviewed = '';
+		let pending = false;
+		let saving = false;
+		let automaticTimer: number | undefined;
+
+		function showStatus(message: string) {
+			status.textContent = message;
+			status.hidden = !message;
+		}
+
+		function renderFeedback(items: FeedbackResponse['data']['items']) {
+			results.replaceChildren();
+			results.hidden = items.length === 0;
+			for (const item of items) {
+				const card = itemTemplate.content.cloneNode(true) as DocumentFragment;
+				const badge = card.querySelector<HTMLElement>('[data-kind]')!;
+				badge.textContent = labels[item.type];
+				badge.dataset.variant = variants[item.type];
+				card.querySelector('[data-title]')!.textContent = item.title;
+				card.querySelector('[data-message]')!.textContent = item.message;
+
+				const article = card.querySelector('article')!;
+				const dismiss = card.querySelector<HTMLButtonElement>('[data-dismiss]')!;
+				dismiss.addEventListener('click', () => {
+					const next = article.nextElementSibling ?? article.previousElementSibling;
+					article.remove();
+					(next?.querySelector('button') ?? submit).focus();
+					if (!results.children.length) {
+						results.hidden = true;
+						showStatus('모든 피드백을 숨겼어요.');
+					}
+				});
+
+				const evidence = card.querySelector('[data-evidence]')!;
+				for (const citation of item.evidence) {
+					const row = citationTemplate.content.cloneNode(true) as DocumentFragment;
+					const otherWeek = citation.week !== undefined && citation.week !== week;
+					const lecturePath = otherWeek ? `/lecture/${citation.week}${sample ? '?sample=1' : ''}` : '';
+					const slide = row.querySelector<HTMLAnchorElement>('[data-slide]')!;
+					slide.href = `${lecturePath}#slide-${citation.slide}`;
+					slide.textContent = `${otherWeek ? `${citation.week}주차 · ` : ''}슬라이드 ${citation.slide}`;
+					const chunk = row.querySelector<HTMLAnchorElement>('[data-chunk]')!;
+					if (citation.chunkIndex !== undefined) {
+						chunk.href = `${lecturePath}#chunk-${citation.chunkIndex}`;
+						chunk.textContent = `전사 ${citation.t}`;
+					} else {
+						chunk.remove();
+					}
+					row.querySelector('blockquote')!.textContent = `“${citation.quote}”`;
+					evidence.appendChild(row);
+				}
+
+				results.appendChild(card);
+			}
+		}
+
+		function scheduleAutomaticFeedback() {
+			window.clearTimeout(automaticTimer);
+			const note = noteInput.value.trim();
+			if (saving || changedAt === undefined || !note || note === lastReviewed) return;
+
+			const delay = nextAutomaticFeedbackAt(changedAt, lastRequestedAt) - performance.now();
+			automaticTimer = window.setTimeout(() => void requestFeedback(), Math.max(0, Math.ceil(delay)));
+		}
+
+		async function requestFeedback() {
+			const note = noteInput.value.trim();
+			if (!note || note === lastReviewed) return;
+			if (saving) {
+				pending = true;
+				return;
+			}
+
+			window.clearTimeout(automaticTimer);
+			saving = true;
+			changedAt = undefined;
+			lastRequestedAt = performance.now();
+			submit.disabled = true;
+			results.setAttribute('aria-busy', 'true');
+			error.hidden = true;
+			showStatus('필기와 수업 자료를 비교하고 있어요…');
+
+			try {
+				const response = await fetch(`/api/lectures/${week}/feedback`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ note, sample }),
+				});
+				if (!response.ok) throw new Error('Feedback request failed');
+				const { data, source }: FeedbackResponse = await response.json();
+				lastReviewed = note;
+				if (noteInput.value.trim() === note) changedAt = undefined;
+				renderFeedback(data.items);
+				showStatus(source === 'fallback'
+					? '예시 필기를 바탕으로 저장해 둔 피드백이에요.'
+					: data.items.length ? '' : '지금 필기에 추가할 피드백이 없어요.');
+			} catch {
+				showStatus('');
+				error.textContent = '피드백을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+				error.hidden = false;
+			} finally {
+				saving = false;
+				submit.disabled = false;
+				results.removeAttribute('aria-busy');
+				if (pending && noteInput.value.trim() !== note) {
+					pending = false;
+					void requestFeedback();
+				} else {
+					pending = false;
+					scheduleAutomaticFeedback();
+				}
+			}
+		}
+
+		noteInput.addEventListener('input', () => {
+			const note = noteInput.value.trim();
+			changedAt = note && (saving || note !== lastReviewed) ? changedAt ?? performance.now() : undefined;
+			scheduleAutomaticFeedback();
+		});
+		noteInput.addEventListener('blur', (event) => {
+			if (event.relatedTarget !== submit) void requestFeedback();
+		});
+		noteInput.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+				event.preventDefault();
+				void requestFeedback();
+			}
+		});
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			void requestFeedback();
+		});
+	}
+</script>

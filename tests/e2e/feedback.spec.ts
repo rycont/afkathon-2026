@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import sample from '../../src/data/sample/week01.feedback.json' with { type: 'json' };
+import { trackConsoleErrors } from './helpers';
+
+const path = '/api/lectures/1/feedback';
+const placeholder = '수업을 들으며 필기를 적어 보세요';
+
+async function openSample(page: Page) {
+	await page.goto('/lecture/1?sample=1');
+	return page.locator('[data-component="NoteFeedback"]');
+}
+
+test('sample notes show all three types, source links, and a dismiss button', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	const section = await openSample(page);
+	await page.getByPlaceholder(placeholder).fill(sample.note);
+	const feedbackResponse = page.waitForResponse((response) => new URL(response.url()).pathname === path);
+	await page.getByRole('button', { name: '피드백 받기' }).click();
+	const response = await feedbackResponse;
+	expect(response.ok()).toBe(true);
+	expect((await response.json()).source).toBe('fallback');
+
+	await expect(section.getByText('놓친 핵심', { exact: true })).toHaveCount(2);
+	await expect(section.getByText('오개념', { exact: true })).toBeVisible();
+	await expect(section.getByText('연결', { exact: true })).toBeVisible();
+	const misconception = section.getByRole('article').filter({ hasText: '스레드는 코드와 힙을 공유한다' });
+	await expect(misconception.getByRole('link', { name: '슬라이드 6' }).first()).toHaveAttribute('href', '#slide-6');
+	await expect(misconception.getByRole('link', { name: '전사 01:03' }).first()).toHaveAttribute('href', '#chunk-2');
+	await expect(misconception.locator('blockquote').last()).toContainText('코드, 데이터, 힙은 같은 프로세스의 스레드끼리 공유합니다');
+
+	if (process.env.FEEDBACK_SCREENSHOTS === '1') {
+		await section.screenshot({ path: 'docs/screenshots/feedback.png' });
+	}
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(section.getByRole('button', { name: '피드백 받기' })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+	if (process.env.FEEDBACK_SCREENSHOTS === '1') {
+		const clip = await section.evaluate((element) => {
+			const bounds = element.getBoundingClientRect();
+			return { x: 0, y: Math.floor(bounds.top + window.scrollY), width: 390, height: Math.ceil(bounds.height) };
+		});
+		await page.screenshot({ path: 'docs/screenshots/feedback-mobile.png', fullPage: true, clip });
+	}
+
+	await misconception.getByRole('button', { name: '숨기기' }).click();
+	await expect(misconception).toHaveCount(0);
+	await expect(section.getByText('연결', { exact: true })).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('automatic feedback waits 90 seconds and only requests changed notes', async ({ page }) => {
+	await page.clock.install();
+	const section = await openSample(page);
+	const input = page.getByPlaceholder(placeholder);
+	const calls: string[] = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === path) calls.push(request.postDataJSON().note);
+	});
+
+	await input.fill(sample.note);
+	await page.clock.runFor(89_000);
+	expect(calls).toEqual([]);
+
+	await page.clock.runFor(1000);
+	await expect(section.getByText('오개념', { exact: true })).toBeVisible();
+	expect(calls).toEqual([sample.note]);
+
+	await page.clock.runFor(120_000);
+	expect(calls).toEqual([sample.note]);
+
+	const updated = `${sample.note}\n스레드의 스택은 독립적이다.`;
+	await input.fill(updated);
+	await page.clock.runFor(89_000);
+	expect(calls).toEqual([sample.note]);
+
+	await page.clock.runFor(1000);
+	await expect.poll(() => calls).toEqual([sample.note, updated]);
+	await page.clock.runFor(90_000);
+	expect(calls).toHaveLength(2);
+});

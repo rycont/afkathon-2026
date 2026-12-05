@@ -1,0 +1,67 @@
+import type { APIRoute } from 'astro';
+import { and, eq } from 'drizzle-orm';
+import { courses, db, feedback, lectures, notes } from '../../../../db';
+import { feedbackOptions, linkFeedback, parseFeedbackWeek, type FeedbackWeek, type LinkedFeedbackItem } from '../../../../lib/feedback';
+import { FEEDBACK_NOTE_MAX } from '../../../../lib/feedback-timing';
+import { gemini } from '../../../../lib/gemini-env';
+
+export const prerender = false;
+
+function json(body: unknown, status = 200): Response {
+	return Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+}
+
+async function saveFeedback(week: FeedbackWeek, note: string, items: LinkedFeedbackItem[]): Promise<void> {
+	try {
+		const [lecture] = await db.select({ id: lectures.id })
+			.from(lectures)
+			.innerJoin(courses, eq(lectures.courseId, courses.id))
+			.where(and(eq(lectures.week, week), eq(courses.slug, 'os')))
+			.limit(1);
+		if (!lecture) return;
+
+		const [savedNote] = await db.insert(notes)
+			.values({ lectureId: lecture.id, content: note })
+			.returning({ id: notes.id });
+		if (!savedNote || items.length === 0) return;
+
+		await db.insert(feedback).values(items.map((item) => {
+			const evidence = item.evidence.map(({ week, slide, t, quote }) => ({ week, slide, t, quote }));
+			const primary = evidence.find((citation) => citation.t !== undefined);
+			const [minutes, seconds] = primary?.t?.split(':').map(Number) ?? [];
+			return {
+				noteId: savedNote.id,
+				kind: item.type,
+				title: item.title,
+				message: item.message,
+				slideIndex: primary?.slide,
+				timestampS: primary ? minutes * 60 + seconds : null,
+				evidenceQuote: primary?.quote,
+				evidence,
+			};
+		}));
+	} catch {
+		console.warn('[feedback] Could not save note or feedback to D1');
+	}
+}
+
+export const POST: APIRoute = async ({ params, request }) => {
+	const week = parseFeedbackWeek(params.week);
+	if (!week) return json({ error: '강의를 찾을 수 없어요.' }, 404);
+
+	const body: unknown = await request.json().catch(() => null);
+	if (!body || typeof body !== 'object' || !('note' in body) || typeof body.note !== 'string') {
+		return json({ error: '필기를 입력해 주세요.' }, 400);
+	}
+
+	const note = body.note.trim();
+	if (!note || note.length > FEEDBACK_NOTE_MAX) {
+		return json({ error: `필기를 1자 이상 ${FEEDBACK_NOTE_MAX}자 이하로 입력해 주세요.` }, 400);
+	}
+
+	const sample = 'sample' in body && body.sample === true;
+	const { data, source } = await gemini(feedbackOptions(week, note, sample));
+	const items = linkFeedback(data.items, week, source === 'fallback');
+	await saveFeedback(week, note, items);
+	return json({ data: { items }, source });
+};
