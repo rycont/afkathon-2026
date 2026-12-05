@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// E2E runs against the built Worker served by `npm run preview` (workerd),
+// E2E runs against the built Worker served by `astro preview` (workerd),
 // so the form -> D1 -> list flow is exercised in the real runtime (#7).
 // Order in CI and locally: `npm run db:migrate:local` -> `npm run build` -> `npm run test:e2e`.
-// The shared port is 4321. E2E_PORT overrides it only for machines where 4321
-// cannot be bound (e.g. a Windows excluded port range); CI never sets it.
+// The shared port is 4321. Set E2E_PORT when 4321 is taken (another worktree's
+// preview server, a Windows excluded port range); CI never sets it.
 const PORT = Number(process.env.E2E_PORT ?? 4321);
 const baseURL = `http://localhost:${PORT}`;
 const isCI = !!process.env.CI;
@@ -37,9 +37,14 @@ export default defineConfig({
 		},
 	],
 	webServer: {
-		command: process.env.E2E_PORT ? `npx astro preview --port ${PORT}` : 'npm run preview',
+		// `--ignore-lock` keeps the server in the foreground. Without it, Astro 7
+		// detaches `astro preview` when an AI agent runs it: Playwright sees the
+		// command exit early and the orphaned server keeps serving a stale dist/.
+		command: `npx astro preview --port ${PORT} --ignore-lock`,
 		url: baseURL,
-		reuseExistingServer: !isCI,
+		// Never reuse: a server already on the port may be another worktree's or an
+		// older build's, and the tests would silently run against the wrong code.
+		reuseExistingServer: false,
 		timeout: 120 * 1000,
 		stdout: 'pipe',
 		stderr: 'pipe',

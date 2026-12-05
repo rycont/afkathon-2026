@@ -226,4 +226,4 @@ npm run dev                # http://localhost:4321
 - D1은 `import { db, ideas } from './src/db'` 형태로 쓴다. 바인딩 이름은 `DB`, 마이그레이션 디렉터리는 `drizzle/d1`이다.
 - `wrangler.jsonc`를 바꾸면 `npm run cf:types`를 다시 실행한다.
 - Gemini는 서버에서만 `import { gemini } from './src/lib/gemini-env'`로 호출한다. `fallback`(캐시 응답)이 필수이고, 키가 없거나 8초 안에 응답이 없거나 JSON이 깨지면 그 값을 돌려준다. 예시 데이터 경로는 `preferCache: true`로 Gemini를 건너뛴다.
-- AI 에이전트 환경에서는 Astro가 `astro dev`/`astro preview`를 백그라운드로 띄운다. 끌 때는 `npx astro dev stop` / `npx astro preview stop`을 쓴다. Playwright처럼 서버가 포그라운드에 있어야 하는 도구는 `ASTRO_PREVIEW_BACKGROUND=1 npm run test:e2e`처럼 실행한다. CI와 일반 터미널은 해당 없다.
+- AI 에이전트 환경에서는 Astro가 `astro dev`/`astro preview`를 백그라운드로 띄운다. 끌 때는 `npx astro dev stop` / `npx astro preview stop`을 쓴다. `npm run test:e2e`는 `--ignore-lock`으로 미리보기 서버를 포그라운드에 직접 띄우고 끝나면 끈다. 이미 떠 있는 서버는 재사용하지 않으므로 4321 포트가 사용 중이면 `E2E_PORT=4329 npm run test:e2e`처럼 다른 포트를 쓴다. CI와 일반 터미널은 해당 없다.
