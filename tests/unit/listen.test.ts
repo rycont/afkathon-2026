@@ -14,6 +14,14 @@ test('preserves repeated sentences outside the overlap', () => {
 	assert.equal(removeOverlap('문맥 교환입니다. 다음으로 넘어갑니다.', '문맥 교환입니다.'), '문맥 교환입니다.');
 });
 
+test('removes the longest phrase repeated across a split sentence', () => {
+	assert.equal(
+		removeOverlap('커널은 먼저 프로세스의 현재 상태를', '프로세스의 현재 상태를 저장한 뒤, 다음 프로세스를 실행합니다.'),
+		'저장한 뒤, 다음 프로세스를 실행합니다.',
+	);
+	assert.equal(removeOverlap('Save the process state', 'stateful applications still run'), 'stateful applications still run');
+});
+
 test('handles an empty or completely duplicated chunk', () => {
 	assert.equal(removeOverlap('앞 문장입니다.', ''), '');
 	assert.equal(removeOverlap('앞 문장입니다.', '앞 문장입니다.'), '');

@@ -19,15 +19,17 @@ export function chunkRange(start: number, end: number): string {
 }
 
 export function removeOverlap(previous: string, current: string): string {
-	const split = (text: string) => text.trim().match(/[^.!?…。！？]+[.!?…。！？]*\s*/gu) ?? [];
-	const normalize = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]/gu, '');
-	const tail = split(previous).map(normalize);
-	const head = split(current);
+	const words = (text: string) => [...text.matchAll(/[\p{L}\p{M}\p{N}]+(?:[’'\p{Pd}][\p{L}\p{M}\p{N}]+)*/gu)];
+	const normalize = (word: string) => word.normalize('NFKC').toLowerCase();
+	const tail = words(previous).map(([word]) => normalize(word));
+	const head = words(current);
+	const normalizedHead = head.map(([word]) => normalize(word));
 	for (let count = Math.min(tail.length, head.length); count > 0; count--) {
-		if (head.slice(0, count).every((sentence, i) => {
-			const normalized = normalize(sentence);
-			return normalized.length > 0 && normalized === tail[tail.length - count + i];
-		})) return head.slice(count).join('').trim();
+		const tailStart = tail.length - count;
+		if (normalizedHead.slice(0, count).every((word, i) => word === tail[tailStart + i])) {
+			const lastWord = head[count - 1];
+			return current.slice(lastWord.index + lastWord[0].length).replace(/^[\s,.!?;:…。！？]+/u, '').trimEnd();
+		}
 	}
 	return current.trim();
 }
