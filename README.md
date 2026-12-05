@@ -92,3 +92,47 @@ Windows에서 클라이언트가 `npx`를 찾지 못하면 `command`를 `cmd`로
   ```sh
   npx --no-install drizzle-kit skills
   ```
+
+## 배포
+
+배포 대상은 **Cloudflare Workers + Static Assets**(`wrangler deploy`)이다. Astro 7의 `@astrojs/cloudflare` 어댑터는 v13부터 Cloudflare Pages 배포를 지원하지 않고, 이 앱은 요청마다 D1을 읽고 쓰므로 정적 Pages로 내릴 수도 없다.
+
+### CI가 하는 일 (`.github/workflows/ci.yml`)
+
+| 시점 | 잡 | 내용 |
+|---|---|---|
+| PR, `main` push, 수동 실행 | `E2E and build` | `npm ci` → `npx playwright install --with-deps chromium` → `npm run db:migrate:local` → `npm run build` → `npm run test:e2e` → 아티팩트 업로드 |
+| `main` push, 위 잡 통과 후 | `Deploy to Cloudflare Workers` | `wrangler d1 migrations apply DB --remote` → `worker-build` 아티팩트 복원 → `wrangler deploy` |
+
+- `worker-build` 아티팩트(`dist/` + `.wrangler/deploy/`)는 E2E가 통과한 뒤에만 올라간다. 배포 잡은 다시 빌드하지 않고 이 아티팩트를 그대로 배포한다.
+- `playwright-report`, `screenshots` 아티팩트는 E2E가 실패해도 올라간다.
+- 아래 시크릿 두 개가 없으면 배포 잡은 경고(`Deploy skipped`)만 남기고 성공으로 끝난다. 검증 잡 결과에는 영향이 없다.
+- `package.json`에 해당 npm 스크립트가 아직 없는 단계는 경고와 함께 건너뛰고, 스크립트가 추가되면 자동으로 실행된다.
+- 배포된 주소는 배포 잡의 Summary와 `Deploy` 단계 로그에 나온다.
+
+### 1회 준비 절차 (사람이 한 번만)
+
+1. D1 데이터베이스를 만든다. 출력된 `database_id`를 `wrangler.jsonc`의 `d1_databases` 항목(`binding`이 `DB`인 것)에 넣고 커밋한다.
+
+   ```sh
+   npx wrangler login
+   npx wrangler d1 create afkathon-2026
+   ```
+
+2. Cloudflare 대시보드 → My Profile → API Tokens에서 토큰을 만든다. `Edit Cloudflare Workers` 템플릿에 **Account → D1 → Edit** 권한을 더한다.
+3. 저장소 시크릿 두 개를 등록한다(Settings → Secrets and variables → Actions). 계정 ID는 `npx wrangler whoami`로 확인한다.
+
+   ```sh
+   gh secret set CLOUDFLARE_API_TOKEN -R rycont/afkathon-2026
+   gh secret set CLOUDFLARE_ACCOUNT_ID -R rycont/afkathon-2026
+   ```
+
+4. `main`에 push하거나 Actions → CI → Re-run으로 배포 잡을 다시 돌린다.
+
+### 수동 배포
+
+```sh
+npm run build
+npm run db:migrate:remote
+npx wrangler deploy
+```
