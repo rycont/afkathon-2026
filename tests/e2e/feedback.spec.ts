@@ -315,3 +315,22 @@ test('feedback corrections append once and hidden cards can be restored', async 
 	await correction.screenshot({ path: testInfo.outputPath('feedback-applied-mobile.png') });
 	expect(errors).toEqual([]);
 });
+
+// #64 Evidence links are chips with a >= 32px touch target at 390px and say what they are.
+test('evidence links are 32px chips at 390px with a 근거 name for screen readers', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const section = await openSample(page);
+	await section.getByRole('button', { name: '예시 필기 불러오기' }).click();
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+	const links = section.getByRole('list', { name: '근거' }).getByRole('link');
+	await expect(links.first()).toBeVisible();
+	const heights = await links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height));
+	expect(heights.length).toBeGreaterThan(0);
+	expect(Math.min(...heights)).toBeGreaterThanOrEqual(32);
+	await expect(section.getByRole('link', { name: '근거: 슬라이드 6' }).first()).toBeVisible();
+	await expect(section.getByRole('link', { name: '근거: 전사 01:03' }).first()).toBeVisible();
+	if (process.env.A11Y_SCREENSHOTS === '1') {
+		await links.first().scrollIntoViewIfNeeded();
+		await section.screenshot({ path: 'docs/screenshots/evidence-chips-mobile.png' });
+	}
+});

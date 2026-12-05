@@ -86,9 +86,9 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 
 	<template data-feedback-citation>
 		<li class="space-y-1 border-s-2 border-border ps-3">
-			<div class="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
-				<a class="underline underline-offset-2" data-slide></a>
-				<a class="underline underline-offset-2" data-chunk></a>
+			<div class="flex flex-wrap gap-2">
+				<a class="evidence-chip" data-slide><span class="sr-only">근거: </span><span data-label></span></a>
+				<a class="evidence-chip" data-chunk><span class="sr-only">근거: </span><span data-label></span></a>
 			</div>
 			<blockquote class="text-muted-foreground"></blockquote>
 		</li>
@@ -291,12 +291,12 @@ const exampleNote = feedbackExampleNote(feedbackWeek);
 						: '';
 					const slide = row.querySelector<HTMLAnchorElement>('[data-slide]')!;
 					slide.href = `${lecturePath}#slide-${citation.slide}`;
-					slide.textContent = `${otherWeek ? `${citation.week}주차 · ` : ''}슬라이드 ${citation.slide}`;
+					slide.querySelector('[data-label]')!.textContent = `${otherWeek ? `${citation.week}주차 · ` : ''}슬라이드 ${citation.slide}`;
 					const chunk = row.querySelector<HTMLAnchorElement>('[data-chunk]')!;
 					if (citation.chunkIndex !== undefined) {
 						// A chunk can span several slides, so name the cited one (see LectureListen).
 						chunk.href = `${lecturePath}#chunk-${citation.chunkIndex}/slide-${citation.slide}`;
-						chunk.textContent = `전사 ${citation.t}`;
+						chunk.querySelector('[data-label]')!.textContent = `전사 ${citation.t}`;
 					} else {
 						chunk.remove();
 					}

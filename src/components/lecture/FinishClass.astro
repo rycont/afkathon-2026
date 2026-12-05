@@ -65,7 +65,7 @@ const { week, sample } = Astro.props;
 				<a class="font-medium underline underline-offset-2" href="/courses/os/wiki" data-title></a>
 				<span class="badge" data-change-kind></span>
 			</div>
-			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="위키 근거" data-evidence></ul>
+			<ul class="mt-2 space-y-2 text-xs text-muted-foreground" aria-label="위키 근거" data-evidence></ul>
 		</li>
 	</template>
 
@@ -86,7 +86,7 @@ const { week, sample } = Astro.props;
 				<div class="mt-3 space-y-2 border-t pt-3 text-sm" data-answer hidden>
 					<p class="font-semibold" data-correct></p>
 					<p data-explanation></p>
-					<ul class="space-y-1 text-xs text-muted-foreground" aria-label="정답 근거" data-evidence></ul>
+					<ul class="space-y-2 text-xs text-muted-foreground" aria-label="정답 근거" data-evidence></ul>
 				</div>
 			</footer>
 		</li>
@@ -126,6 +126,19 @@ const { week, sample } = Astro.props;
 			return anchor;
 		}
 
+		/** Evidence chip (#64): 32px touch target, named "근거: …" for screen readers. */
+		function evidenceChip(label: string, href: string): HTMLAnchorElement {
+			const anchor = document.createElement('a');
+			anchor.className = 'evidence-chip';
+			anchor.href = href;
+			const context = document.createElement('span');
+			context.className = 'sr-only';
+			context.textContent = '근거: ';
+			anchor.appendChild(context);
+			anchor.appendChild(document.createTextNode(label));
+			return anchor;
+		}
+
 		function wikiHref(path: string): string {
 			return `/courses/os/wiki/${path.replace(/^course\//, '').replace(/\.md$/, '')}`;
 		}
@@ -134,11 +147,14 @@ const { week, sample } = Astro.props;
 			const list = row.querySelector('[data-evidence]')!;
 			for (const entry of evidence) {
 				const item = document.createElement('li');
-				evidenceLinks(entry, week, sample).forEach(({ label, href }, index) => {
-					if (index > 0) item.appendChild(document.createTextNode(' · '));
-					item.appendChild(link(label, href));
-				});
-				if (entry.quote) item.appendChild(document.createTextNode(` · “${entry.quote}”`));
+				item.className = 'flex flex-wrap items-center gap-2';
+				for (const { label, href } of evidenceLinks(entry, week, sample)) item.appendChild(evidenceChip(label, href));
+				if (entry.quote) {
+					const quote = document.createElement('span');
+					quote.className = 'basis-full';
+					quote.textContent = `“${entry.quote}”`;
+					item.appendChild(quote);
+				}
 				list.appendChild(item);
 			}
 		}

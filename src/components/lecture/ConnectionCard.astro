@@ -41,13 +41,13 @@ const linkClass = 'underline decoration-brand/40 underline-offset-2 hover:decora
 		</span>
 	</p>
 	<p class="mt-2 text-sm" data-message>{message}</p>
-	<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence>
+	<ul class="mt-2 space-y-2 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence>
 		{evidence.map(({ links, quote }) => (
-			<li data-testid="connection-evidence">
-				{links.map((link, index) => (
-					<>{index > 0 && ' · '}<a class={linkClass} href={link.href}>{link.label}</a></>
+			<li class="flex flex-wrap items-center gap-2" data-testid="connection-evidence">
+				{links.map((link) => (
+					<a class="evidence-chip" href={link.href}><span class="sr-only">근거: </span>{link.label}</a>
 				))}
-				{quote && ` · “${quote}”`}
+				{quote && <span class="basis-full">“{quote}”</span>}
 			</li>
 		))}
 	</ul>
