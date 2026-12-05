@@ -32,7 +32,7 @@ const { week, sample } = Astro.props;
 		     The connections come first in the DOM so their links stay inside the judge bot's first 60. -->
 		<div class="mt-6 space-y-6" data-result hidden>
 			<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-				<p class="font-semibold" tabindex="-1" data-summary></p>
+				<p class="scroll-mt-6 font-semibold" tabindex="-1" data-summary></p>
 				<a class="btn" data-size="sm" data-variant="outline" href="/courses/os/wiki">과목 위키 열기</a>
 			</div>
 
@@ -230,7 +230,10 @@ const { week, sample } = Astro.props;
 					finish.textContent = '다시 정리하기';
 					finish.dataset.variant = 'secondary';
 				}
-				summary.focus();
+				// Land on the result: the summary takes focus and sits at the top, so the week-2
+				// connections right below it are in the first view.
+				summary.focus({ preventScroll: true });
+				summary.scrollIntoView({ block: 'start' });
 			} catch {
 				status.textContent = '수업 정리를 완료하지 못했습니다. 다시 시도해 주세요.';
 			} finally {
