@@ -101,6 +101,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 <script>
 	import { chunkRange, type ListenChunk } from '../../lib/listen';
 	import { recordLecture } from '../../lib/listen-recorder';
+	import type { RecordingRun } from '../../lib/listen-store';
 
 	const root = document.querySelector<HTMLElement>('#lecture-listen')!;
 	const status = root.querySelector<HTMLElement>('[data-listen-status]')!;
@@ -162,7 +163,9 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 	} else {
 		const button = root.querySelector<HTMLButtonElement>('[data-record]')!;
 		const template = root.querySelector<HTMLTemplateElement>('[data-chunk-template]')!;
+		const endpoint = `/api/lectures/${root.dataset.week}/chunks`;
 		let stop: ReturnType<typeof recordLecture> | undefined;
+		let run: RecordingRun;
 		let failed = false;
 		let allSaved = true;
 		let previous = '';
@@ -176,11 +179,13 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 
 		async function upload(index: number, end: number, audio: Blob) {
 			const form = new FormData();
-			form.set('chunk_index', String(index));
+			form.set('chunk_index', String(run.baseIndex + index));
+			form.set('base_index', String(run.baseIndex));
+			if (run.runStartedAt !== null) form.set('run_started_at', String(run.runStartedAt));
 			form.set('end', String(end));
 			form.set('audio', audio, 'lecture.wav');
 			form.set('previous', previous);
-			const response = await fetch(`/api/lectures/${root.dataset.week}/chunks`, {
+			const response = await fetch(endpoint, {
 				method: 'POST',
 				body: form,
 				signal: AbortSignal.timeout(20_000),
@@ -218,6 +223,9 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			let stream: MediaStream | undefined;
 			try {
 				stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+				const response = await fetch(`${endpoint}?start=1`, { method: 'POST', signal: AbortSignal.timeout(10_000) });
+				if (!response.ok) throw new Error('녹음 구간을 시작하지 못했습니다.');
+				run = await response.json() as RecordingRun;
 				previous = '';
 				allSaved = true;
 				failed = false;

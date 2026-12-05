@@ -1,10 +1,11 @@
 import type { APIRoute } from 'astro';
 import { Buffer } from 'node:buffer';
 import { and, eq } from 'drizzle-orm';
-import { courses, db, lectures, transcriptChunks } from '../../../../db';
+import { courses, db, lectures } from '../../../../db';
 import { gemini } from '../../../../lib/gemini-env';
 import { CHUNK_SECONDS, CHUNK_STEP_SECONDS, removeOverlap, type ListenChunk } from '../../../../lib/listen';
 import { sampleLecture } from '../../../../lib/listen-sample';
+import { reserveRecording, storedChunk, storeChunk, type RecordingRun } from '../../../../lib/listen-store';
 
 export const prerender = false;
 
@@ -16,21 +17,16 @@ function json(body: unknown, status = 200) {
 	return Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 }
 
-async function saveChunk(week: number, chunk: ListenChunk): Promise<boolean> {
+async function findLectureId(week: number): Promise<number | undefined> {
 	try {
 		const [lecture] = await db.select({ id: lectures.id })
 			.from(lectures)
 			.innerJoin(courses, eq(lectures.courseId, courses.id))
 			.where(and(eq(lectures.week, week), eq(courses.slug, 'os')))
 			.limit(1);
-		if (!lecture) return false;
-		const values = { startS: chunk.start, endS: chunk.end, text: chunk.text, slideIndex: chunk.slide };
-		await db.insert(transcriptChunks).values({ ...values, lectureId: lecture.id, chunkIndex: chunk.index })
-			.onConflictDoUpdate({ target: [transcriptChunks.lectureId, transcriptChunks.chunkIndex], set: values });
-		return true;
+		return lecture?.id;
 	} catch {
-		console.warn('[listen] Could not save the transcript chunk');
-		return false;
+		console.warn('[listen] Could not find the lecture for transcript storage');
 	}
 }
 
@@ -38,6 +34,18 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 	const lecture = sampleLecture(Number(params.week));
 	if (!lecture) return json({ error: '수업을 찾을 수 없습니다.' }, 404);
 	const sample = url.searchParams.get('sample') === '1';
+	if (!sample && url.searchParams.get('start') === '1') {
+		const lectureId = await findLectureId(lecture.week);
+		if (lectureId !== undefined) {
+			try {
+				const run = await reserveRecording(db, lectureId);
+				if (run) return json(run);
+			} catch {
+				console.warn('[listen] Could not reserve a transcript index');
+			}
+		}
+		return json({ baseIndex: 0, runStartedAt: null } satisfies RecordingRun);
+	}
 	const length = Number(request.headers.get('content-length'));
 	if (length > MAX_AUDIO_BYTES + 64_000) return json({ error: '음성 파일이 너무 큽니다.' }, 413);
 	const form = await request.formData().catch(() => null);
@@ -50,12 +58,26 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 	if (sample && !fixture) return json({ error: '예시 전사 구간을 찾을 수 없습니다.' }, 404);
 	const audio = form?.get('audio');
 	const previous = form?.get('previous') ?? '';
-	const start = index * CHUNK_STEP_SECONDS;
+	const baseIndex = Number(form?.get('base_index') ?? 0);
+	const runStartedAt = form?.has('run_started_at') ? Number(form.get('run_started_at')) : null;
+	const run: RecordingRun = { baseIndex, runStartedAt };
+	const start = (index - baseIndex) * CHUNK_STEP_SECONDS;
 	const end = Number(form?.get('end'));
 	if (!sample && (!(audio instanceof File) || audio.type !== 'audio/wav' || audio.size <= 44 ||
-		audio.size > MAX_AUDIO_BYTES || !Number.isFinite(end) || end <= start || end > start + CHUNK_SECONDS ||
+		audio.size > MAX_AUDIO_BYTES || !Number.isSafeInteger(baseIndex) || baseIndex < 0 || baseIndex > index ||
+		(runStartedAt !== null && (!Number.isSafeInteger(runStartedAt) || runStartedAt <= 0)) ||
+		!Number.isFinite(end) || end <= start || end > start + CHUNK_SECONDS ||
 		typeof previous !== 'string' || previous.length > MAX_TEXT_LENGTH)) {
 		return json({ error: '녹음 파일 또는 구간 정보가 올바르지 않습니다.' }, 400);
+	}
+	const lectureId = !sample && runStartedAt !== null ? await findLectureId(lecture.week) : undefined;
+	if (lectureId !== undefined) {
+		try {
+			const saved = await storedChunk(db, lectureId, run, index);
+			if (saved) return json({ data: saved, source: 'memo', saved: true });
+		} catch {
+			console.warn('[listen] Could not look up the transcript chunk');
+		}
 	}
 	const slideNumbers = lecture.slides.map(({ n }) => n);
 	const result = await gemini<Transcription>({
@@ -85,5 +107,13 @@ export const POST: APIRoute = async ({ params, request, url }) => {
 	}
 	if (result.source === 'fallback') return json({ error: '전사를 완료하지 못했습니다. 잠시 후 다시 녹음해 주세요.' }, 503);
 	const data = { index, start, end, slide: result.data.slide, text: removeOverlap(String(previous), result.data.text) };
-	return json({ data, source: result.source, saved: await saveChunk(lecture.week, data) });
+	let saved = false;
+	if (lectureId !== undefined) {
+		try {
+			saved = await storeChunk(db, lectureId, run, data);
+		} catch {
+			console.warn('[listen] Could not save the transcript chunk');
+		}
+	}
+	return json({ data, source: result.source, saved });
 };
