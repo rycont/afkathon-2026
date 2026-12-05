@@ -21,6 +21,8 @@
     "cf:types": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:seed:local": "node scripts/seed-sample.mjs --local",
+    "db:seed:remote": "node scripts/seed-sample.mjs --remote",
     "test:e2e": "playwright test"
   },
   "dependencies": {

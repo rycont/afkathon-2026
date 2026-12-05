@@ -159,6 +159,8 @@ npx wrangler deploy
 | `src/data/sample/weekNN.quiz.json` | 캐시: 복습 퀴즈 3문항 |
 | `src/data/sample/week02.connections.json` | 캐시: 2주차 → 1주차 개념 연결 |
 
+D1에 넣기: `npm run db:migrate:local && npm run db:seed:local` (원격은 `db:seed:remote`). 코스 `운영체제`(slug `os`)의 1·2주차 강의, 슬라이드 7장씩, 전사 청크 3개씩, 1주차 위키(`wiki/after-week01`의 개념 7개)를 넣는다. 다시 실행하면 이 코스의 행(사용자가 추가한 필기·피드백·퀴즈 포함)을 지우고 새로 넣는다. 행 id는 실행마다 바뀌므로 코드에서는 slug와 주차로 강의를 찾는다.
+
 모든 근거는 `{ week?, slide, t: "mm:ss", quote }` 형식이다. `npm run sample:build`는 슬라이드 · 대본 · 청크를 다시 만들고, 모든 근거의 슬라이드 번호 · 타임스탬프 · 인용문이 실제 대본과 맞는지, OKF 번들이 규격에 맞는지(필수 `type`, 링크, 2주차가 1주차 내용을 지우지 않았는지) 검사한다.
 
 음성 생성: Windows 한국어 TTS(Microsoft Heami)로 문장마다 합성해 이어 붙였다. `powershell -ExecutionPolicy Bypass -File scripts/sample/tts-lecture.ps1 -Week 1` → `node scripts/sample/encode-mp3.mjs %TEMP%\afk-week01.wav public/sample/week01/lecture.mp3` → `npm run sample:build`
