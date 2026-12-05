@@ -23,7 +23,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:seed:local": "node scripts/seed-sample.mjs --local",
     "db:seed:remote": "node scripts/seed-sample.mjs --remote",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:public": "playwright test --config playwright.public.config.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.10",

@@ -135,12 +135,13 @@ Windows에서 클라이언트가 `npx`를 찾지 못하면 `command`를 `cmd`로
 | 시점 | 잡 | 내용 |
 |---|---|---|
 | PR, `main` push, 수동 실행 | `E2E and build` | `npm ci` → `npx playwright install --with-deps chromium` → `npm run db:migrate:local` → `npm run build` → 빈 D1에서 심사 흐름 확인 → `npm run db:seed:local` → `npm run test:e2e` → 아티팩트 업로드 |
-| `main` push, 위 잡 통과 후 | `Deploy to Cloudflare Workers` | `wrangler d1 migrations apply DB --remote` → `npm run db:seed:remote` → `worker-build` 아티팩트 복원 → `wrangler deploy` |
+| `main` push, 위 잡 통과 후 | `Deploy to Cloudflare Workers` | `wrangler d1 migrations apply DB --remote` → `npm run db:seed:remote` → `worker-build` 아티팩트 복원 → `wrangler deploy` → 공개 URL 스모크(`npm run test:public`) |
 
 - `worker-build` 아티팩트(`dist/` + `.wrangler/deploy/`)는 E2E가 통과한 뒤에만 올라간다. 배포 잡은 다시 빌드하지 않고 이 아티팩트를 그대로 배포한다.
 - `playwright-report`, `screenshots` 아티팩트는 E2E가 실패해도 올라간다.
 - 아래 시크릿 두 개가 없으면 배포 잡은 경고(`Deploy skipped`)만 남기고 성공으로 끝난다. 검증 잡 결과에는 영향이 없다.
 - 배포된 주소는 배포 잡의 Summary와 `Deploy` 단계 로그에 나온다.
+- 배포 잡은 배포 직후 같은 심사 흐름(`tests/judge-flow.ts`)을 공개 URL에서 다시 실행한다. 세 단계, 첫 연결의 근거 링크, 390px 레이아웃, 콘솔 오류를 확인하고 결과와 스크린샷을 `public-smoke` 아티팩트에 남긴다. 스모크가 실패하면 배포 잡도 실패한다. 예시 경로만 쓰고 실행 전후 `GET /api/courses/os/okf` 응답이 같은지 비교하므로 공유 D1 데이터는 바뀌지 않는다. 로컬에서 돌릴 때는 `PUBLIC_URL=https://afkathon-2026.rycont.workers.dev npm run test:public`을 쓴다.
 
 ### 1회 준비 절차 (사람이 한 번만)
 
@@ -216,6 +217,7 @@ npm run dev                # http://localhost:4321
 | `npm run preview` | 빌드 결과를 workerd로 실행 (포트 4321) |
 | `npm run check` | `astro check` (타입 검사) |
 | `npm run test:unit` | `node --test tests/unit/` (Gemini 클라이언트 등 단위 테스트) |
+| `npm run test:public` | 배포된 공개 URL에서 심사 흐름 스모크 (`PUBLIC_URL` 필요, 로컬 서버를 띄우지 않음) |
 | `npm run cf:types` | `wrangler.jsonc`에서 `worker-configuration.d.ts` 재생성 (`env.DB` 타입) |
 | `npm run db:generate` | `src/db/schema.ts` 변경 → `drizzle/<ts>_<name>/migration.sql` 생성 후 `drizzle/d1/*.sql`로 평탄화 |
 | `npm run db:migrate:local` | `wrangler d1 migrations apply DB --local` |

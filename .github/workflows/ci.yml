@@ -148,13 +148,44 @@ jobs:
           name: worker-build
 
       - name: Deploy
+        id: deploy
         if: steps.gate.outputs.go == 'true'
         run: |
           set -o pipefail
           npx wrangler deploy | tee deploy.log
           url=$(grep -Eo 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | head -n 1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
           {
             echo "### Deployed"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- URL: ${url:-see the log of this step}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # #32: the judge flow from tests/judge-flow.ts runs against the URL that was
+      # just deployed, so a build that only works on workerd never passes CI.
+      - name: Install Playwright browser
+        if: steps.gate.outputs.go == 'true' && steps.deploy.outputs.url != ''
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke the public URL
+        id: smoke
+        if: steps.gate.outputs.go == 'true' && steps.deploy.outputs.url != ''
+        env:
+          PUBLIC_URL: ${{ steps.deploy.outputs.url }}
+        run: npm run test:public
+
+      - name: Report skipped public smoke
+        if: steps.gate.outputs.go == 'true' && steps.deploy.outputs.url == ''
+        run: |
+          echo "::warning title=Public smoke skipped::The deploy log had no workers.dev URL, so the deployed flow was not checked."
+          echo "Public smoke skipped: the deployed URL could not be read from the deploy log (#32)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload public smoke report
+        if: ${{ !cancelled() && steps.gate.outputs.go == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: public-smoke
+          path: |
+            public-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
