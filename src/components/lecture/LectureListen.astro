@@ -63,7 +63,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			</section>
 			{sample && (
 				<footer>
-					<audio aria-label="예시 강의 음성" class="w-full min-w-0" controls preload="metadata" src={lecture.audio}></audio>
+					<audio aria-label="예시 강의 음성" class="w-full min-w-0" controls preload="metadata" data-source={lecture.audio}></audio>
 				</footer>
 			)}
 		</div>
@@ -73,7 +73,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 			<header>
 				<h2>함께 듣기</h2>
 				<p role="status" data-listen-status>
-					{sample ? '예시 강의의 전사를 재생하고 있어요.' : '마이크로 듣고 30초마다 전사를 보여 줘요.'}
+					{sample ? '예시 강의의 전사를 불러오고 있어요.' : '마이크로 듣고 30초마다 전사를 보여 줘요.'}
 				</p>
 				<p class="text-xs">30초씩 끊어 전사하고, 말이 잘리지 않게 앞 구간과 2초씩 겹쳐 들어요.</p>
 			</header>
@@ -81,8 +81,8 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 				<!-- A real lecture adds ~180 chunks; on wide screens the transcript scrolls so the notes below stay close. -->
 				<ol data-transcript class="divide-y md:max-h-80 md:overflow-y-auto md:pe-2" aria-label="강의 전사" tabindex="0">
 					{sample && lecture.chunks.map((chunk) => (
-						<li id={`chunk-${chunk.index}`} data-chunk-slide={chunk.slide} hidden={chunk.index > 0}
-							class="scroll-mt-4 space-y-2 py-3 first:pt-0 last:pb-0">
+						<li id={`chunk-${chunk.index}`} data-chunk-slide={chunk.slide} data-start={chunk.start} hidden={chunk.index > 0}
+							class="scroll-mt-4 space-y-2 py-3 first:pt-0 last:pb-0 aria-[current=step]:bg-muted">
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<span class="badge tabular-nums" data-variant="secondary" data-range>{chunk.range}</span>
 								<a class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
@@ -124,6 +124,7 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 	const transcript = root.querySelector<HTMLOListElement>('[data-transcript]')!;
 	let current = Number(slides.find((slide) => !slide.hidden)?.dataset.slide);
 	let manuallySelected = false;
+	let citedChunk: HTMLElement | null = null;
 
 	function showSlide(number: number) {
 		if (!slides.some((slide) => Number(slide.dataset.slide) === number)) return;
@@ -156,7 +157,8 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 		const slide = slideNumber ?? chunk?.dataset.chunkSlide;
 		if (!chunk && slideNumber === undefined) return;
 		manuallySelected = true;
-		if (chunk) chunk.hidden = false;
+		citedChunk = chunk;
+		if (citedChunk) citedChunk.hidden = false;
 		if (slide) showSlide(Number(slide));
 		return chunk ?? document.getElementById(`slide-${slide}`) ?? undefined;
 	}
@@ -178,14 +180,54 @@ const initialSlide = sample ? lecture.chunks[0].slide : lecture.slides[0].n;
 	selectAnchor(location.hash)?.scrollIntoView();
 
 	if (root.dataset.sample === '1') {
+		const audio = root.querySelector<HTMLAudioElement>('audio')!;
+		const audioSource = audio.dataset.source!;
+		// Workers Static Assets can return the entire short MP3 for a range request.
+		// A local object URL lets the native control seek across the downloaded sample.
+		void fetch(audioSource).then(async (response) => {
+			if (!response.ok) throw new Error('Sample audio unavailable');
+			audio.src = URL.createObjectURL(await response.blob());
+		}).catch(() => { audio.src = audioSource; });
 		const chunks = [...transcript.querySelectorAll<HTMLElement>('[data-chunk-slide]')];
+		let startedPlayback = false;
+		let activeIndex = -1;
+
+		function syncPlayback() {
+			if (!startedPlayback) return;
+			const index = chunks.findLastIndex((chunk) => Number(chunk.dataset.start) <= audio.currentTime);
+			if (index < 0) return;
+			if (index !== activeIndex) {
+				activeIndex = index;
+				for (const [position, chunk] of chunks.entries()) {
+					chunk.hidden = position > index && chunk !== citedChunk;
+					if (position === index) chunk.setAttribute('aria-current', 'step');
+					else chunk.removeAttribute('aria-current');
+				}
+				if (!manuallySelected) {
+					showSlide(Number(chunks[index].dataset.chunkSlide));
+					transcript.scrollTop = chunks[index].offsetTop - chunks[0].offsetTop;
+				}
+			}
+			const message = audio.ended
+				? '예시 강의 재생이 끝났어요.'
+				: `예시 강의 전사 ${index + 1}/${chunks.length} 구간`;
+			if (status.textContent !== message) status.textContent = message;
+		}
+
+		audio.addEventListener('play', () => {
+			startedPlayback = true;
+			syncPlayback();
+		});
+		for (const event of ['timeupdate', 'seeked', 'ended']) audio.addEventListener(event, syncPlayback);
+
 		chunks.forEach((chunk, index) => {
 			if (index === 0) return;
 			window.setTimeout(() => {
+				if (startedPlayback) return;
 				chunk.hidden = false;
 				transcript.scrollTop = transcript.scrollHeight;
 				if (!manuallySelected) showSlide(Number(chunk.dataset.chunkSlide));
-				if (index === chunks.length - 1) status.textContent = '예시 강의 전사가 완료되었어요.';
+				if (index === chunks.length - 1) status.textContent = '예시 강의 전사를 모두 볼 수 있어요.';
 			}, index * 1000);
 		});
 	} else {

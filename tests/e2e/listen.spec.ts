@@ -27,6 +27,29 @@ test('replays the lecture in order alongside the aligned slides', async ({ page 
 	expect(errors).toEqual([]);
 });
 
+test('sample audio shows the transcript only through the playback position', async ({ page }) => {
+	const errors = trackConsoleErrors(page);
+	await page.goto(lecture);
+	await expect(page.locator('#chunk-2')).toBeVisible({ timeout: 5000 });
+	const audio = page.locator('audio');
+	await expect.poll(() => audio.evaluate((player: HTMLAudioElement) =>
+		player.seekable.length ? player.seekable.end(0) : 0)).toBeGreaterThan(80);
+	await audio.evaluate((player: HTMLAudioElement) => player.play());
+	await expect(page.locator('#chunk-0')).toHaveAttribute('aria-current', 'step');
+	await expect(page.locator('#chunk-1')).toBeHidden();
+	await audio.evaluate((player: HTMLAudioElement) => { player.currentTime = 29; });
+	await expect(page.locator('#chunk-1')).toHaveAttribute('aria-current', 'step');
+	await expect(page.locator('#slide-5')).toHaveAttribute('aria-current', 'true');
+	await expect(page.locator('#chunk-2')).toBeHidden();
+	await audio.evaluate((player: HTMLAudioElement) => { player.currentTime = 57; });
+	await expect(page.locator('#chunk-2')).toHaveAttribute('aria-current', 'step');
+	await expect(page.locator('#slide-6')).toHaveAttribute('aria-current', 'true');
+	await audio.evaluate((player: HTMLAudioElement) => { player.currentTime = 10; });
+	await expect(page.locator('#chunk-0')).toHaveAttribute('aria-current', 'step');
+	await expect(page.locator('#chunk-2')).toBeHidden();
+	expect(errors).toEqual([]);
+});
+
 test('a chunk anchor selects the cited slide, or the chunk\'s own slide when none is cited', async ({ page }) => {
 	const errors = trackConsoleErrors(page);
 	await page.goto(`${lecture}#chunk-1/slide-4`);
