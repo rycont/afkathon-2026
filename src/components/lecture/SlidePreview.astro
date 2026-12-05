@@ -1,0 +1,12 @@
+---
+// Owner: #14 슬라이드별 핵심 개념·예습 질문
+// Placeholder from the parallel-work skeleton; the owning issue replaces this file.
+interface Props {
+	week: number;
+	sample: boolean;
+}
+
+const { week, sample } = Astro.props;
+---
+
+<section data-component="SlidePreview" data-week={week} data-sample={sample ? "1" : "0"}></section>

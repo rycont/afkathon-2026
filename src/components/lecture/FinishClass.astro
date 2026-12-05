@@ -1,0 +1,12 @@
+---
+// Owner: #17 수업 종료: 위키 업데이트 + 퀴즈 3문항 + 2주차 연결 (심사 3단계)
+// Placeholder from the parallel-work skeleton; the owning issue replaces this file.
+interface Props {
+	week: number;
+	sample: boolean;
+}
+
+const { week, sample } = Astro.props;
+---
+
+<section data-component="FinishClass" data-week={week} data-sample={sample ? "1" : "0"}></section>
