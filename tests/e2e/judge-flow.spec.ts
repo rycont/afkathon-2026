@@ -57,7 +57,7 @@ test.describe('심사 봇 핵심 흐름', () => {
 		const quiz = page.getByRole('region', { name: '복습 퀴즈 3문항' });
 		await expect(quiz).toBeVisible({ timeout: 30_000 });
 		await expect(quiz.locator('[data-questions] > li')).toHaveCount(3);
-		await expect(page.getByRole('heading', { name: '코스 위키', exact: true })).toBeVisible();
+		await expect(page.getByRole('heading', { name: '과목 위키', exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /2주차 미리보기/ })).toBeVisible();
 
 		await page.waitForLoadState('networkidle');

@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { isOkfDocumentPath, mergeOkf, parseOkf, serializeOkf } from '../../src/lib/okf.ts';
+import { isOkfDocumentPath, mergeOkf, mergeOkfChange, parseOkf, serializeOkf } from '../../src/lib/okf.ts';
 
 const contextSwitch = 'course/concepts/context-switch.md';
 
-function snapshot(week: number, path: string) {
-	const content = readFileSync(new URL(`../../src/data/sample/wiki/after-week0${week}/${path}`, import.meta.url), 'utf8');
+function bundle(name: string, path: string) {
+	const content = readFileSync(new URL(`../../src/data/sample/wiki/${name}/${path}`, import.meta.url), 'utf8');
 	return parseOkf({ path, content });
+}
+
+function snapshot(week: number, path: string) {
+	return bundle(`after-week0${week}`, path);
 }
 
 test('round-trips OKF frontmatter and uses the bundle-relative file path as the ID', () => {
@@ -68,4 +72,29 @@ test('appends a complete definition block even when its heading and some prose a
 	assert.ok(merged.body.startsWith(existing.body));
 	assert.match(merged.body, /# 정의\n\n더 정확한 정의입니다\.\n같은 문장을 다른 맥락에서 사용합니다\.$/m);
 	assert.deepEqual(mergeOkf(merged, incoming), merged);
+});
+
+test('classifies a merge as created, refined, or unchanged', () => {
+	const week1 = snapshot(1, contextSwitch);
+	assert.equal(mergeOkfChange(undefined, week1).action, 'created');
+	assert.equal(mergeOkfChange(week1, week1).action, 'unchanged');
+	const { merged, action } = mergeOkfChange(week1, snapshot(2, contextSwitch));
+	assert.equal(action, 'refined');
+	assert.deepEqual(merged, mergeOkf(week1, snapshot(2, contextSwitch)));
+});
+
+test('the fixed sample baselines turn each finish into new and refined wiki entries', () => {
+	const week1Paths = [
+		'course/concepts/process.md', 'course/concepts/process-state.md', 'course/concepts/pcb.md',
+		'course/concepts/context-switch.md', 'course/concepts/thread.md', 'course/concepts/multithreading.md',
+		'course/lectures/week01.md',
+	];
+	const beforeWeek1 = new Map(['course/concepts/process.md', 'course/concepts/process-state.md']
+		.map((path) => [path, bundle('before-week01', path)]));
+	const week1Actions = week1Paths.map((path) => mergeOkfChange(beforeWeek1.get(path), snapshot(1, path)).action);
+	assert.deepEqual(week1Actions, ['refined', 'refined', 'created', 'created', 'created', 'created', 'created']);
+
+	// Week 2 merges into the after-week01 wiki: recurring concepts are refined, new ones created.
+	assert.equal(mergeOkfChange(snapshot(1, contextSwitch), snapshot(2, contextSwitch)).action, 'refined');
+	assert.equal(mergeOkfChange(undefined, snapshot(2, 'course/concepts/round-robin.md')).action, 'created');
 });

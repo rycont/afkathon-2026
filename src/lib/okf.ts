@@ -139,3 +139,17 @@ export function mergeOkf(existing: OkfDocument | undefined, incoming: OkfDocumen
 		body: appended ? `${existing.body}\n\n${appended}\n` : existing.body,
 	};
 }
+
+export type OkfChange = 'created' | 'refined' | 'unchanged';
+
+/** Merges `incoming` into `existing` and classifies what the merge did to the wiki entry. */
+export function mergeOkfChange(
+	existing: OkfDocument | undefined,
+	incoming: OkfDocument,
+): { merged: OkfDocument; action: OkfChange } {
+	const merged = mergeOkf(existing, incoming);
+	if (!existing) return { merged, action: 'created' };
+	const same = merged.body === existing.body &&
+		JSON.stringify(merged.frontmatter) === JSON.stringify(existing.frontmatter);
+	return { merged, action: same ? 'unchanged' : 'refined' };
+}

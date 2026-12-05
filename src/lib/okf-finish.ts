@@ -6,7 +6,9 @@ import week02Chunks from '../data/sample/week02.chunks.json';
 import week02Quiz from '../data/sample/week02.quiz.json';
 import week02Wiki from '../data/sample/week02.wiki-update.json';
 import week02Connections from '../data/sample/week02.connections.json';
-import { isConceptPath, parseOkf, type OkfDocument, type OkfFile } from './okf';
+import {
+	isConceptPath, isOkfDocumentPath, mergeOkfChange, parseOkf, type OkfChange, type OkfDocument, type OkfFile,
+} from './okf';
 import { neutralizeMarkdownLinks } from './okf-links';
 
 export const demoCourse = 'os';
@@ -17,11 +19,35 @@ const snapshots = import.meta.glob<string>('../data/sample/wiki/**/*.md', {
 	import: 'default',
 });
 
-export function sampleOkfFiles(week: number): OkfFile[] {
-	const root = `../data/sample/wiki/after-week0${week}/`;
+function snapshotFiles(bundle: string): OkfFile[] {
+	const root = `../data/sample/wiki/${bundle}/`;
 	return Object.entries(snapshots).flatMap(([filename, content]) =>
 		filename.startsWith(root) ? [{ path: filename.slice(root.length), content }] : [],
 	);
+}
+
+export function sampleOkfFiles(week: number): OkfFile[] {
+	return snapshotFiles(`after-week0${week}`);
+}
+
+/**
+ * The fixed wiki a sample finish merges into: before week 1 only the entries prepared from the
+ * lecture slides exist, and week 2 builds on the after-week01 wiki. The judge bot repeats the
+ * sample flow on one shared database, so the sample result must never depend on D1.
+ */
+export function sampleBaseline(week: number): Map<string, OkfDocument> {
+	const files = snapshotFiles(week === 1 ? 'before-week01' : 'after-week01');
+	return new Map(files.filter(({ path }) => isOkfDocumentPath(path)).map((file) => [file.path, parseOkf(file)]));
+}
+
+export function sampleChanges(
+	baseline: Map<string, OkfDocument>,
+	updates: { document: OkfDocument; evidence: Evidence[] }[],
+): FinishResult['changes'] {
+	return updates.map(({ document, evidence }) => {
+		const { merged, action } = mergeOkfChange(baseline.get(document.path), document);
+		return { path: document.path, title: String(merged.frontmatter.title ?? document.path), action, evidence };
+	});
 }
 
 export function finishFixtures(week: number) {
@@ -69,7 +95,7 @@ export type FinishResult = {
 	changes: {
 		path: string;
 		title: string;
-		action: 'created' | 'refined' | 'unchanged';
+		action: OkfChange;
 		evidence: Evidence[];
 	}[];
 	questions: QuizQuestion[];

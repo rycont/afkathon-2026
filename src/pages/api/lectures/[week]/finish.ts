@@ -2,10 +2,10 @@ import type { APIRoute } from 'astro';
 import { and, asc, eq } from 'drizzle-orm';
 import { concepts, courses, db, lectures, transcriptChunks, type Concept } from '../../../../db';
 import { gemini } from '../../../../lib/gemini-env';
-import { mergeOkf, type OkfDocument } from '../../../../lib/okf';
+import { mergeOkfChange, type OkfDocument } from '../../../../lib/okf';
 import {
-	demoCourse, finishFixtures, finishSchema, generatedDocuments, nextWeekPreview, timestamp, validateFinish,
-	type FinishResult, type GeneratedFinish,
+	demoCourse, finishFixtures, finishSchema, generatedDocuments, nextWeekPreview, sampleBaseline, sampleChanges,
+	timestamp, validateFinish, type FinishResult, type GeneratedFinish,
 } from '../../../../lib/okf-finish';
 import { replaceLectureQuizzes } from '../../../../lib/okf-quizzes';
 
@@ -31,7 +31,7 @@ async function readFinishPayload(request: Request): Promise<unknown> {
 	return new Response(limited).json();
 }
 
-async function lectureContext(week: number, sample: boolean) {
+async function lectureContext(week: number) {
 	try {
 		const [lecture] = await db.select({ id: lectures.id, courseId: lectures.courseId, title: lectures.title })
 			.from(lectures)
@@ -40,7 +40,7 @@ async function lectureContext(week: number, sample: boolean) {
 			.limit(1);
 		if (lecture) {
 			const documents = await db.select().from(concepts).where(eq(concepts.courseId, lecture.courseId));
-			const transcript = sample ? [] : await db.select({
+			const transcript = await db.select({
 				slide: transcriptChunks.slideIndex,
 				start: transcriptChunks.startS,
 				text: transcriptChunks.text,
@@ -62,11 +62,9 @@ async function saveDocument(
 	let previous = initial;
 	// Retry a conflicting write against the latest version instead of replacing another edit.
 	for (let attempt = 0; attempt < 3; attempt++) {
-		const merged = mergeOkf(previous, incoming);
+		const { merged, action } = mergeOkfChange(previous, incoming);
 		if (previous) {
-			if (merged.body === previous.body && JSON.stringify(merged.frontmatter) === JSON.stringify(previous.frontmatter)) {
-				return { action: 'unchanged', title: previous.title };
-			}
+			if (action === 'unchanged') return { action, title: previous.title };
 			const result = await db.update(concepts).set({
 				frontmatter: merged.frontmatter,
 				body: merged.body,
@@ -119,8 +117,13 @@ export const POST: APIRoute = async ({ params, request }) => {
 	}
 	const { sample } = body;
 	const note = body.note.trim();
-	const { lecture, documents, transcript } = await lectureContext(week, sample);
+	// The sample path never touches D1: it merges into a fixed baseline and stores nothing.
+	const { lecture, documents, transcript } = sample
+		? { lecture: undefined, documents: [], transcript: [] }
+		: await lectureContext(week);
 	const current = new Map(documents.map((document) => [document.path, document]));
+	const baseline = sample ? sampleBaseline(week) : undefined;
+	const known: Map<string, OkfDocument> = baseline ?? current;
 	const fixtures = finishFixtures(week);
 	const lectureTranscript = transcript.length
 		? transcript.map(({ slide, start, text }) => ({ slide, t: timestamp(start), text }))
@@ -136,7 +139,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 			'definition에는 이번 주 강의로 확인된 정의나 보완 사항을 적으세요. answer는 보기의 0부터 시작하는 인덱스입니다.',
 			JSON.stringify({
 				week, transcript: lectureTranscript, note,
-				knownConcepts: documents.map(({ path, title }) => ({ path, title })),
+				knownConcepts: [...known.values()].map(({ path, frontmatter }) => ({ path, title: frontmatter.title ?? path })),
 			}),
 		].join('\n') }],
 		schema: finishSchema,
@@ -147,7 +150,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 
 	const updates = 'overviewEvidence' in data
 		? generatedDocuments(week, lecture?.title ?? (week === 1 ? '프로세스와 스레드' : 'CPU 스케줄링'),
-			data, current)
+			data, known)
 		: data.concepts.map((document) => ({
 			document,
 			evidence: fixtures.evidenceByPath.get(document.path) ?? [],
@@ -155,7 +158,10 @@ export const POST: APIRoute = async ({ params, request }) => {
 
 	const changes: FinishResult['changes'] = [];
 	let saved = false;
-	if (lecture) {
+	if (baseline) {
+		changes.push(...sampleChanges(baseline, updates));
+		saved = true;
+	} else if (lecture) {
 		const [wikiWrites, quizWrite] = await Promise.all([
 			Promise.allSettled(updates.map(async ({ document, evidence }) => ({
 				path: document.path,
@@ -176,7 +182,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 
 	const created = changes.filter(({ action }) => action === 'created').length;
 	const refined = changes.filter(({ action }) => action === 'refined').length;
-	let summary = '이번에는 코스 위키를 저장하지 못했습니다.';
+	let summary = '이번에는 과목 위키를 저장하지 못했습니다.';
 	if (saved) {
 		const counts = [
 			created ? `${created}개 새로 추가` : '',
@@ -189,7 +195,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 		summary,
 		changes,
 		questions: data.questions,
-		preview: nextWeekPreview(week, [...current.keys(), ...changes.map(({ path }) => path)]),
+		preview: nextWeekPreview(week, [...known.keys(), ...changes.map(({ path }) => path)]),
 	};
 	return Response.json(result, { headers });
 };
