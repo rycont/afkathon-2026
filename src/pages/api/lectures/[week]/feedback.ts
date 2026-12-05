@@ -10,6 +10,7 @@ import {
 	type FeedbackWeek,
 	type LinkedFeedbackItem,
 } from '../../../../lib/feedback';
+import { FeedbackBodyTooLarge, readFeedbackBody } from '../../../../lib/feedback-request';
 import { FEEDBACK_NOTE_MAX } from '../../../../lib/feedback-timing';
 import { gemini } from '../../../../lib/gemini-env';
 
@@ -57,7 +58,15 @@ export const POST: APIRoute = async ({ params, request }) => {
 	const week = parseFeedbackWeek(params.week);
 	if (!week) return json({ error: '강의를 찾을 수 없어요.' }, 404);
 
-	const body: unknown = await request.json().catch(() => null);
+	let body: unknown;
+	try {
+		body = await readFeedbackBody(request);
+	} catch (error) {
+		if (error instanceof FeedbackBodyTooLarge) {
+			return json({ error: '필기와 강의 전사를 합친 길이가 너무 길어요. 한 번에 최대 16KB까지 보낼 수 있어요.' }, 413);
+		}
+		return json({ error: '필기 요청을 읽을 수 없어요.' }, 400);
+	}
 	if (!body || typeof body !== 'object' || !('note' in body) || typeof body.note !== 'string') {
 		return json({ error: '필기를 입력해 주세요.' }, 400);
 	}

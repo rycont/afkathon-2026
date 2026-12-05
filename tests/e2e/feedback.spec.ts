@@ -59,7 +59,7 @@ test('clicking a button below the note does not request feedback on blur', async
 		button.type = 'button';
 		button.textContent = '아래 버튼';
 		button.addEventListener('click', () => { button.textContent = '아래 버튼을 눌렀어요'; });
-		element.after(button);
+		element.insertAdjacentElement('afterend', button);
 	});
 
 	const calls: string[] = [];
@@ -96,6 +96,24 @@ test('live notes send the rendered transcript and link fallback evidence to the 
 		transcript: [{ index: 7, slide: 5, range: '03:16–03:46', text: '문맥 교환에 비용이 들어요.' }],
 	});
 	await expect(section.getByRole('link', { name: '전사 00:44' })).toHaveAttribute('href', '/lecture/1?sample=1#chunk-1');
+});
+
+test('oversized live notes and transcript show the Korean 413 message', async ({ page }) => {
+	await page.goto('/lecture/1');
+	const section = page.locator('[data-component="NoteFeedback"]');
+	await section.evaluate((element) => {
+		element.insertAdjacentHTML('beforebegin', `
+			<li id="chunk-7" data-chunk-slide="5">
+				<span data-range>03:16–03:46</span>
+				<p data-chunk-text>${'전사 내용 '.repeat(1300)}</p>
+			</li>
+		`);
+	});
+	await page.getByPlaceholder(placeholder).fill('문맥 교환이 성능에 영향을 준다.');
+	const response = page.waitForResponse((response) => new URL(response.url()).pathname === path);
+	await section.getByRole('button', { name: '피드백 받기' }).click();
+	expect((await response).status()).toBe(413);
+	await expect(section.getByRole('alert')).toHaveText('필기와 강의 전사를 합친 길이가 너무 길어요. 한 번에 최대 16KB까지 보낼 수 있어요.');
 });
 
 test('automatic feedback waits 90 seconds and only requests changed notes', async ({ page }) => {

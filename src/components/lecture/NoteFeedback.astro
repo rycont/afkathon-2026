@@ -195,6 +195,13 @@ const { week, sample } = Astro.props;
 					headers: { 'content-type': 'application/json' },
 					body: JSON.stringify({ note, sample, transcript: sample ? undefined : readLectureTranscript() }),
 				});
+				if (response.status === 413) {
+					const { error: message } = await response.json() as { error: string };
+					showStatus('');
+					error.textContent = message;
+					error.hidden = false;
+					return;
+				}
 				if (!response.ok) throw new Error('Feedback request failed');
 				const { data }: FeedbackResponse = await response.json();
 				lastReviewed = note;
