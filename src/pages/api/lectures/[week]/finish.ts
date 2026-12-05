@@ -1,12 +1,13 @@
 import type { APIRoute } from 'astro';
-import { and, asc, eq, sql } from 'drizzle-orm';
-import { concepts, courses, db, lectures, quizzes, transcriptChunks, type Concept } from '../../../../db';
+import { and, asc, eq } from 'drizzle-orm';
+import { concepts, courses, db, lectures, transcriptChunks, type Concept } from '../../../../db';
 import { gemini } from '../../../../lib/gemini-env';
 import { mergeOkf, type OkfDocument } from '../../../../lib/okf';
 import {
 	demoCourse, finishFixtures, finishSchema, generatedDocuments, timestamp, validateFinish,
-	type FinishResult, type GeneratedFinish, type QuizQuestion,
+	type FinishResult, type GeneratedFinish,
 } from '../../../../lib/okf-finish';
+import { replaceLectureQuizzes } from '../../../../lib/okf-quizzes';
 
 export const prerender = false;
 
@@ -68,25 +69,6 @@ async function saveDocument(courseId: number, incoming: OkfDocument, initial?: C
 	console.warn('[finish] Unable to merge OKF document', incoming.path);
 }
 
-async function saveQuiz(lectureId: number, quiz: QuizQuestion) {
-	// The schema has no unique constraint on a quiz's lecture and question.
-	// Use a conditional insert so retries and concurrent requests share the question.
-	await db.run(sql`
-		INSERT INTO ${quizzes} (lecture_id, question, choices, answer, explanation, evidence, created_at)
-		SELECT ${lectureId}, ${quiz.question}, ${JSON.stringify(quiz.choices)}, ${quiz.answer},
-			${quiz.explanation}, ${JSON.stringify(quiz.evidence)}, ${Date.now()}
-		WHERE NOT EXISTS (
-			SELECT 1 FROM ${quizzes} WHERE lecture_id = ${lectureId} AND question = ${quiz.question}
-		)
-	`);
-	await db.update(quizzes).set({
-		choices: quiz.choices,
-		answer: quiz.answer,
-		explanation: quiz.explanation,
-		evidence: quiz.evidence,
-	}).where(and(eq(quizzes.lectureId, lectureId), eq(quizzes.question, quiz.question)));
-}
-
 export const POST: APIRoute = async ({ params, request }) => {
 	const week = Number(params.week);
 	const headers = { 'cache-control': 'no-store' };
@@ -146,7 +128,7 @@ export const POST: APIRoute = async ({ params, request }) => {
 	if (lecture) {
 		const writes = await Promise.allSettled([
 			...updates.map(({ document }) => saveDocument(lecture.courseId, document, current.get(document.path))),
-			...data.questions.map((quiz) => saveQuiz(lecture.id, quiz)),
+			replaceLectureQuizzes(db, lecture.id, data.questions),
 		]);
 		for (const write of writes) {
 			if (write.status === 'rejected') console.warn('[finish] Unable to save lecture result', write.reason);
