@@ -1,12 +1,11 @@
 // Seeds the sample course (운영체제, weeks 1–2) into D1 from src/data/sample.
 // Usage: node scripts/seed-sample.mjs --local | --remote
 //
-// Idempotent: deletes the sample course's rows (and anything users added under it) and
-// inserts them again. Rows are linked by course slug + week, not fixed ids, so app code
-// should look lectures up by (slug, week).
+// Inserts missing sample records and keeps existing rows, including user edits.
+// Look lectures up by (course slug, week) so new installations can assign their own IDs.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,22 +34,8 @@ const lectureId = (week) => `(SELECT id FROM lectures WHERE course_id = ${course
 
 const sql = [];
 
-// Children first, so this works whether or not foreign-key cascades are enforced.
-const lectureIds = `(SELECT id FROM lectures WHERE course_id = ${courseId})`;
-const noteIds = `(SELECT id FROM notes WHERE lecture_id IN ${lectureIds})`;
-sql.push(
-	`DELETE FROM feedback WHERE note_id IN ${noteIds};`,
-	`DELETE FROM notes WHERE lecture_id IN ${lectureIds};`,
-	`DELETE FROM quizzes WHERE lecture_id IN ${lectureIds};`,
-	`DELETE FROM transcript_chunks WHERE lecture_id IN ${lectureIds};`,
-	`DELETE FROM slides WHERE lecture_id IN ${lectureIds};`,
-	`DELETE FROM concepts WHERE course_id = ${courseId};`,
-	`DELETE FROM lectures WHERE course_id = ${courseId};`,
-	`DELETE FROM courses WHERE slug = ${q(COURSE_SLUG)};`,
-);
-
 const now = Date.now();
-sql.push(`INSERT INTO courses (slug, title, created_at) VALUES (${q(COURSE_SLUG)}, ${q(COURSE_TITLE)}, ${now});`);
+sql.push(`INSERT INTO courses (slug, title, created_at) VALUES (${q(COURSE_SLUG)}, ${q(COURSE_TITLE)}, ${now}) ON CONFLICT (slug) DO NOTHING;`);
 
 const counts = { lectures: 0, slides: 0, transcript_chunks: 0, concepts: 0 };
 for (const week of WEEKS) {
@@ -60,20 +45,20 @@ for (const week of WEEKS) {
 	const { chunks } = readJson(`${ww}.chunks.json`);
 
 	sql.push(
-		`INSERT INTO lectures (course_id, week, title, slides_path, audio_path, duration_s, created_at) VALUES (${courseId}, ${week}, ${q(lecture.title)}, ${q(`/sample/${ww}/`)}, ${q(`/sample/${ww}/lecture.mp3`)}, ${timings.duration}, ${now});`,
+		`INSERT INTO lectures (course_id, week, title, slides_path, audio_path, duration_s, created_at) VALUES (${courseId}, ${week}, ${q(lecture.title)}, ${q(`/sample/${ww}/`)}, ${q(`/sample/${ww}/lecture.mp3`)}, ${timings.duration}, ${now}) ON CONFLICT (course_id, week) DO NOTHING;`,
 	);
 	counts.lectures++;
 
 	for (const slide of lecture.slides) {
 		sql.push(
-			`INSERT INTO slides (lecture_id, slide_index, title, image_path) VALUES (${lectureId(week)}, ${slide.n}, ${q(slide.title)}, ${q(`/sample/${ww}/slide-${pad(slide.n)}.svg`)});`,
+			`INSERT INTO slides (lecture_id, slide_index, title, image_path) VALUES (${lectureId(week)}, ${slide.n}, ${q(slide.title)}, ${q(`/sample/${ww}/slide-${pad(slide.n)}.svg`)}) ON CONFLICT (lecture_id, slide_index) DO NOTHING;`,
 		);
 		counts.slides++;
 	}
 
 	for (const c of chunks) {
 		sql.push(
-			`INSERT INTO transcript_chunks (lecture_id, chunk_index, start_s, end_s, text, slide_index, created_at) VALUES (${lectureId(week)}, ${c.index}, ${c.start}, ${c.end}, ${q(c.text)}, ${c.slide}, ${now});`,
+			`INSERT INTO transcript_chunks (lecture_id, chunk_index, start_s, end_s, text, slide_index, created_at) VALUES (${lectureId(week)}, ${c.index}, ${c.start}, ${c.end}, ${q(c.text)}, ${c.slide}, ${now}) ON CONFLICT (lecture_id, chunk_index) DO NOTHING;`,
 		);
 		counts.transcript_chunks++;
 	}
@@ -89,16 +74,20 @@ for (const file of listMd(join(bundle, 'course'))) {
 	if (path.endsWith('/index.md')) continue; // Directory listings, not concepts (OKF §4).
 	const { frontmatter, body } = splitFrontmatter(readFileSync(file, 'utf8'), path);
 	sql.push(
-		`INSERT INTO concepts (path, course_id, title, frontmatter, body, updated_at) VALUES (${q(path)}, ${courseId}, ${q(frontmatter.title)}, ${json(frontmatter)}, ${q(body)}, ${now});`,
+		`INSERT INTO concepts (path, course_id, title, frontmatter, body, updated_at) VALUES (${q(path)}, ${courseId}, ${q(frontmatter.title)}, ${json(frontmatter)}, ${q(body)}, ${now}) ON CONFLICT (path) DO NOTHING;`,
 	);
 	counts.concepts++;
 }
 
 const outDir = mkdtempSync(join(tmpdir(), 'afk-seed-'));
-const sqlFile = join(outDir, 'seed.sql');
-writeFileSync(sqlFile, sql.join('\n') + '\n');
-execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', target, '--file', sqlFile, '--yes'], { cwd: root, stdio: 'inherit' });
-console.log(`Seeded ${COURSE_TITLE} (${COURSE_SLUG}) ${target.slice(2)}:`, counts);
+try {
+	const sqlFile = join(outDir, 'seed.sql');
+	writeFileSync(sqlFile, sql.join('\n') + '\n');
+	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', target, '--file', sqlFile, '--yes'], { cwd: root, stdio: 'inherit' });
+	console.log(`Checked sample records for ${COURSE_TITLE} (${COURSE_SLUG}) in ${target.slice(2)}:`, counts);
+} finally {
+	rmSync(outDir, { recursive: true, force: true });
+}
 
 /**
  * Splits OKF frontmatter from the body. The bundles are generated by our own pipeline, so this
