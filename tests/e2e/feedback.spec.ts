@@ -49,6 +49,28 @@ test('sample notes show all three types, source links, and a dismiss button', as
 	expect(errors).toEqual([]);
 });
 
+test('clicking a button below the note does not request feedback on blur', async ({ page }) => {
+	await page.clock.install();
+	const section = await openSample(page);
+	await section.evaluate((element) => {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = '아래 버튼';
+		button.addEventListener('click', () => { button.textContent = '아래 버튼을 눌렀어요'; });
+		element.after(button);
+	});
+
+	const calls: string[] = [];
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === path) calls.push(request.method());
+	});
+	await page.getByPlaceholder(placeholder).fill(sample.note);
+	await page.getByRole('button', { name: '아래 버튼', exact: true }).click();
+	await expect(page.getByRole('button', { name: '아래 버튼을 눌렀어요' })).toBeVisible();
+	await page.clock.runFor(1000);
+	expect(calls).toEqual([]);
+});
+
 test('automatic feedback waits 90 seconds and only requests changed notes', async ({ page }) => {
 	await page.clock.install();
 	const section = await openSample(page);
