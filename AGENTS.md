@@ -2,6 +2,37 @@
 
 Goal: keep working **to completion without asking questions** while humans are away from the keyboard.
 
+## Contest
+
+2026 DevFest AFK (Away From Keyboard), 2026-12-05 12:30–19:00 KST. AI judges score the product at the end of the day. Source of truth: the [rubric](https://web-three-steel-62.vercel.app/rubric), which is a pre-release version; if it differs from this summary, the rubric wins. [Event page](https://gdg.community.dev/events/details/google-gdg-campus-korea-presents-2026-devfest-afk-away-from-keyboard/).
+
+**Topic:** a product that improves productivity in work, study, research, job prep, or life admin, for students, job seekers, and workers, developers or not. Productivity must be the core purpose: a topic gate multiplies the total (≥8 ×1.00, 5–8 ×0.85, 3–5 ×0.60, <3 ×0.35).
+
+**Score** = gate × (0.34·A + 0.33·B + 0.33·C). Three AI judges (founder, engineer, investor) score each item 0–10 three times; the median counts.
+
+- **A. Works as intended** (judged only from the browser bot run):
+  - A1 core flow: all 3 submitted steps succeed (40%)
+  - A2 deployed and stable: no console errors, mobile screenshot layout intact (20%)
+  - A3 every planned feature is visible in the browser (25%)
+  - A4 polish: production copy and feedback, no dummy data or broken images (15%)
+- **B. Breadth of users** (submission docs, cross-checked with the browser):
+  - B1 universal problem (25%)
+  - B2 a non-developer gets the core result in a few clicks with no explanation (35%). Adding a to-do item is not a result.
+  - B3 no prerequisites: no user API key, external account, or install (25%)
+  - B4 reach: target population with a count, who uses it, and when (15%)
+- **C. Real productivity impact:**
+  - C1 measured before/after, with the method (30%)
+  - C2 beats a named substitute, including using a general AI chatbot directly (25%)
+  - C3 per-user frequency × per-use time saved, with the math shown (25%)
+  - C4 trustworthy output: source citations, a review step, or easy correction, shown working (20%)
+
+**Evidence rules:**
+- B and C scores are capped unless backed by numbers or proper nouns. Without them, most items cap at 5 or 6, and "we will/plan to" counts as intent, not evidence.
+- Claims that rely on features not seen working in the browser cap at 6. Features that visibly failed cap at 4.
+- Interviews or measurements of 3+ people outside the team on the event day count if who, how many, and how are recorded. Document length earns nothing.
+
+What this means for the build: deliver the core result itself (not just data entry) from sample data in 3 steps, ship every feature the plan promises, and make C4 trust features (sources, review, edit) visible in the UI.
+
 ## Workflow
 
 - **Work on `main` only.** No new branches, no PRs, no force push.
@@ -25,10 +56,11 @@ Goal: keep working **to completion without asking questions** while humans are a
 
 ## Judge-bot constraints (for all UI)
 
-The judging bot can only click links/buttons, type into input/textarea, and scroll down. It must finish 3 steps within 3 minutes.
+The judging bot opens the deployed URL in a desktop browser and follows the 3 submitted steps as written. It can only click links/buttons, type into input/textarea, and scroll down. It has 3 minutes in total, including a ~60 s retry if the connection fails, and fewer than 10 actions per step. Mobile is judged from one screenshot.
 
 - Clickable elements must be `<button>` or `<a>`. No `div` with only an onClick.
-- Every input/textarea needs a meaningful `placeholder`.
+- The bot sees only the first 60 interactive elements, hidden ones included. Put core-flow buttons early in the DOM.
+- Every input/textarea needs a meaningful `placeholder`. The bot finds inputs by placeholder only, not by label or aria-label.
 - Forbidden: native `<select>`, canvas UI, contenteditable, `target="_blank"`, login/auth, any core flow that depends on file upload.
 - Put a **"예시 데이터로 체험하기"** (Try with sample data) button at the top of the first screen. The core flow starts there and completes using sample data only.
 - If an AI response is slow or fails, fall back to a pre-saved response.
