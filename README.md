@@ -25,10 +25,11 @@ git fetch origin
 
 ### 3. `main`에서 작업하기
 
-따로 브랜치를 만들지 않고 `main` 브랜치에서 바로 작업한다.
+따로 브랜치를 만들지 않고 `main` 브랜치에서 바로 작업한다. 여러 명이 같은 `main`에 push하므로, 작업 중에도 10분마다, 그리고 새 작업을 시작할 때 최신 변경을 받아온다. `--autostash`는 커밋하지 않은 변경을 잠시 치워 두었다가 다시 적용한다.
 
 ```sh
 git switch main
+git pull --rebase --autostash origin main
 ```
 
 ### 4. push하기

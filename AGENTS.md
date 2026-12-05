@@ -80,6 +80,7 @@ What this means for the build: deliver the core result itself (not just data ent
 - When you pick an issue, assign yourself and add the `in-progress` label. Never touch an issue already assigned to someone else.
 - Issues list prerequisites under `선행`. Pick only an issue whose prerequisites are all closed, lowest number first.
 - Loop: `git pull --rebase` → implement → verify → `git pull --rebase` → on conflict, resolve preserving others' changes → re-verify → `git push`
+- While working, run `git pull --rebase --autostash` at least every 10 minutes and whenever you start a new issue, so you build on teammates' latest changes and conflicts stay small.
 - Small commits that reference the issue number. The finishing commit includes `Closes #N`.
 - When an issue is done, do not stop: pick the next open issue.
 - New issues use these sections: `목표`, `작업`, `선행` (if any), `클로징 조건` (checkboxes), `근거 (클로징 시 첨부)`. Close only when every checkbox has evidence (commit SHA, command output, CI link, or screenshot) in the closing comment.
