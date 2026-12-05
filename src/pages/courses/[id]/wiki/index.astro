@@ -58,7 +58,7 @@ const weeks = [...new Set(concepts.map((e) => Math.min(...e.weeks, 99)))].sort((
 												? `마지막 수정 ${formatKst(e.updatedAt)}`
 												: `AI 정리 ${formatKst(e.frontmatter.generated?.at)}`}
 										</span>
-										<a href={`/courses/${id}/wiki/${e.slug}?edit=1#edit`} class="btn" data-variant="outline" data-size="sm">수정</a>
+										<a href={`/courses/${id}/wiki/${e.slug}?edit=1#edit`} class="btn" data-variant="ghost" data-size="sm">수정</a>
 									</div>
 								</section>
 							</li>
@@ -75,7 +75,7 @@ const weeks = [...new Set(concepts.map((e) => Math.min(...e.weeks, 99)))].sort((
 						<li class="card" data-testid="wiki-item">
 							<section class="flex flex-wrap items-center justify-between gap-2">
 								<a href={`/courses/${id}/wiki/${e.slug}`} class="font-semibold underline underline-offset-2">{e.title}</a>
-								<a href={`/courses/${id}/wiki/${e.slug}?edit=1#edit`} class="btn" data-variant="outline" data-size="sm">수정</a>
+								<a href={`/courses/${id}/wiki/${e.slug}?edit=1#edit`} class="btn" data-variant="ghost" data-size="sm">수정</a>
 							</section>
 						</li>
 					))}
