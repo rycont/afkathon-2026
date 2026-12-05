@@ -4,7 +4,7 @@ Goal: keep working **to completion without asking questions** while humans are a
 
 ## Product
 
-**AI Study Partner:** an AI study partner that listens to the lecture with you and gets smarter as the course goes on. Its core purpose is to cut the effort of reviewing and organizing notes. All AI features use the Gemini API. Read this section before any feature issue.
+**옆자리 (Yeopjari, "the seat next to you"):** an AI study partner that listens to the lecture with you and gets smarter as the course goes on. Its core purpose is to cut the effort of reviewing and organizing notes. All AI features use the Gemini API. Read this section before any feature issue.
 
 **Why it beats NotebookLM, ChatGPT, and Clova Note:**
 1. It listens live during class, processing audio in 30-second chunks instead of summarizing materials afterward.

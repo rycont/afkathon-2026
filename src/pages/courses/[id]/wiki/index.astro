@@ -14,7 +14,7 @@ const lectures = wiki.entries.filter((e) => !e.path.startsWith('course/concepts/
 const weeks = [...new Set(concepts.map((e) => Math.min(...e.weeks, 99)))].sort((a, b) => a - b);
 ---
 
-<Layout title={`${wiki.courseTitle} 과목 위키 · AI 스터디 파트너`} header width="reading">
+<Layout title={`${wiki.courseTitle} 과목 위키 · 옆자리`} header width="reading">
 	<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6" data-page="wiki">
 		<header class="flex flex-col gap-2">
 			<h1 class="text-2xl font-bold">{wiki.courseTitle} 과목 위키</h1>

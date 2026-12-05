@@ -1,6 +1,6 @@
-# AI 스터디 파트너
+# 옆자리
 
-전공 강의를 듣는 대학생이 수업 중 필기를 점검하고, 수업이 끝나면 과목 위키와 퀴즈로 곧바로 복습할 수 있게 돕습니다. 운영체제 예시에서는 필기의 오개념을 슬라이드와 전사로 확인하고, 1주차 개념이 2주차 강의에 어떻게 이어지는지 볼 수 있습니다.
+옆자리는 강의를 같이 듣는 AI 스터디 파트너입니다. 전공 강의를 듣는 대학생이 수업 중 필기를 점검하고, 수업이 끝나면 과목 위키와 퀴즈로 곧바로 복습할 수 있게 돕습니다. 운영체제 예시에서는 필기의 오개념을 슬라이드와 전사로 확인하고, 1주차 개념이 2주차 강의에 어떻게 이어지는지 볼 수 있습니다.
 
 [공개 데모](https://afkathon-2026.rycont.workers.dev/) · [공식 채점 루브릭](https://web-three-steel-62.vercel.app/rubric) · [DevFest AFK 행사](https://gdg.community.dev/events/details/google-gdg-campus-korea-presents-2026-devfest-afk-away-from-keyboard/)
 

@@ -25,7 +25,7 @@ const accumulation = await weekAccumulation(week, sample);
 const earlierConcepts = [...new Set(accumulation?.connections.map((connection) => connection.to.concept) ?? [])];
 ---
 
-<Layout title={`운영체제 ${week}주차 · AI 스터디 파트너`} header>
+<Layout title={`운영체제 ${week}주차 · 옆자리`} header>
 	<nav slot="nav" class="flex items-center gap-2 sm:ml-auto" aria-label="주차 이동">
 		<span class="text-muted-foreground">운영체제</span>
 		{SAMPLE_WEEKS.map((sampleWeek) => (

@@ -12,8 +12,8 @@ interface Props {
 }
 
 const {
-	title = 'AI 스터디 파트너',
-	description = '강의를 함께 듣고 필기에 근거 있는 피드백을 주며, 수업마다 과목 위키를 쌓아 가는 AI 스터디 파트너입니다.',
+	title = '옆자리 · 강의를 같이 듣는 AI 스터디 파트너',
+	description = '강의를 함께 듣고 필기에 근거 있는 피드백을 주며, 수업마다 과목 위키를 쌓아 가는 AI 스터디 파트너, 옆자리입니다.',
 	header = false,
 	width = 'wide',
 } = Astro.props;
@@ -38,7 +38,7 @@ const icon =
 		{header && (
 			<header class="border-b">
 				<div class={`mx-auto flex w-full ${headerWidth} flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm`}>
-					<a href="/" class="font-semibold tracking-tight" data-testid="header-home">AI 스터디 파트너</a>
+					<a href="/" class="font-semibold tracking-tight" data-testid="header-home">옆자리</a>
 					<a href={`/courses/${SAMPLE_COURSE_SLUG}/wiki`} class="text-muted-foreground hover:text-foreground" data-testid="header-wiki">과목 위키</a>
 					<slot name="nav" />
 				</div>
