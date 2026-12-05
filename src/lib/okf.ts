@@ -79,12 +79,43 @@ function asList(value: unknown): unknown[] {
 	return Array.isArray(value) ? value : [];
 }
 
+function markdownBlocks(body: string): string[] {
+	const blocks: string[] = [];
+	let lines: string[] = [];
+	let fence = '';
+	let footnote = false;
+	function flush() {
+		const block = lines.join('\n').trim();
+		if (block) blocks.push(block);
+		lines = [];
+	}
+
+	for (const line of body.split(/\r?\n/)) {
+		const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+		if (fence) {
+			lines.push(line);
+			if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = '';
+			continue;
+		}
+		const startsFootnote = /^ {0,3}\[\^[^\]]+\]:/.test(line);
+		if (/^ {0,3}#{1,6}(?:[ \t]|$)/.test(line) || startsFootnote ||
+			(footnote && line.trim() && !/^(?: {4}|\t)/.test(line))) {
+			flush();
+			footnote = startsFootnote;
+		}
+		if (marker) fence = marker[1];
+		lines.push(line);
+	}
+	flush();
+	return blocks;
+}
+
 export function mergeOkf(existing: OkfDocument | undefined, incoming: OkfDocument): OkfDocument {
 	if (!existing) return incoming;
 
-	const oldLines = new Set(existing.body.split(/\r?\n/));
-	const additions = incoming.body.split(/\r?\n/).filter((line) => !line.trim() || !oldLines.has(line));
-	const appended = additions.join('\n').trim();
+	const oldBlocks = new Set(markdownBlocks(existing.body));
+	const additions = [...new Set(markdownBlocks(incoming.body))].filter((block) => !oldBlocks.has(block));
+	const appended = additions.join('\n\n');
 
 	const frontmatter = { ...incoming.frontmatter, ...existing.frontmatter };
 	for (const field of ['tags', 'weeks', 'sources']) {

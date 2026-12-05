@@ -52,3 +52,20 @@ test('finishing the same lecture twice appends only once and preserves existing 
 	assert.equal(retried.body.match(/디스패처가 문맥 교환을 수행한다/g)?.length, 1);
 	assert.deepEqual(mergeOkf(week1, week1), week1);
 });
+
+test('appends a complete definition block even when its heading and some prose already exist', () => {
+	const document = snapshot(1, contextSwitch);
+	const existing = {
+		...document,
+		body: '# 정의\n\n첫 번째 정의입니다.\n\n# 예시\n\n같은 문장을 다른 맥락에서 사용합니다.\n',
+	};
+	const incoming = {
+		...document,
+		body: '# 정의\n\n더 정확한 정의입니다.\n같은 문장을 다른 맥락에서 사용합니다.\n',
+	};
+
+	const merged = mergeOkf(existing, incoming);
+	assert.ok(merged.body.startsWith(existing.body));
+	assert.match(merged.body, /# 정의\n\n더 정확한 정의입니다\.\n같은 문장을 다른 맥락에서 사용합니다\.$/m);
+	assert.deepEqual(mergeOkf(merged, incoming), merged);
+});
