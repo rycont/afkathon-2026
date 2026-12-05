@@ -47,7 +47,7 @@ const sources = new Map((fm.sources ?? []).map((s) => [s.id, s]));
 const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e.path));
 ---
 
-<Layout title={`${entry.title} · ${wiki.courseTitle} 과목 위키`}>
+<Layout title={`${entry.title} · ${wiki.courseTitle} 과목 위키`} header width="reading">
 	<main class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6" data-page="wiki-detail">
 		<a href={`/courses/${id}/wiki`} class="text-sm text-muted-foreground underline underline-offset-2">← 과목 위키 목록</a>
 

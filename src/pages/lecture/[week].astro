@@ -20,8 +20,8 @@ const sample = Astro.url.searchParams.get('sample') === '1';
 const sampleQuery = sample ? '?sample=1' : '';
 ---
 
-<Layout title={`운영체제 ${week}주차 · AI 스터디 파트너`}>
-	<nav class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-4 text-sm" aria-label="주차 이동">
+<Layout title={`운영체제 ${week}주차 · AI 스터디 파트너`} header>
+	<nav slot="nav" class="flex items-center gap-2 sm:ml-auto" aria-label="주차 이동">
 		<span class="text-muted-foreground">운영체제</span>
 		{SAMPLE_WEEKS.map((sampleWeek) => (
 			<a
