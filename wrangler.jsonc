@@ -1,0 +1,24 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "afkathon-2026",
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./dist"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "afkathon-2026",
+			// Placeholder: replace with the id printed by `npx wrangler d1 create afkathon-2026`
+			// (README > 배포). Local dev, preview and E2E work with any id.
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "drizzle/d1"
+		}
+	]
+}

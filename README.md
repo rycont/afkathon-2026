@@ -156,3 +156,28 @@ npx wrangler deploy
 모든 근거는 `{ week?, slide, t: "mm:ss", quote }` 형식이다. `npm run sample:build`는 슬라이드 · 대본 · 청크를 다시 만들고, 모든 근거의 슬라이드 번호 · 타임스탬프 · 인용문이 실제 대본과 맞는지, OKF 번들이 규격에 맞는지(필수 `type`, 링크, 2주차가 1주차 내용을 지우지 않았는지) 검사한다.
 
 음성 생성: Windows 한국어 TTS(Microsoft Heami)로 문장마다 합성해 이어 붙였다. `powershell -ExecutionPolicy Bypass -File scripts/sample/tts-lecture.ps1 -Week 1` → `node scripts/sample/encode-mp3.mjs %TEMP%\afk-week01.wav public/sample/week01/lecture.mp3` → `npm run sample:build`
+
+## 로컬 실행
+
+Astro 7(SSR) + Cloudflare Workers(`@astrojs/cloudflare`) + D1(Drizzle ORM) 구성이다. Node 22 이상이 필요하다.
+
+```sh
+npm ci
+npm run db:migrate:local   # 로컬 D1(.wrangler/state/v3/d1)에 drizzle/d1/*.sql 적용
+npm run dev                # http://localhost:4321
+```
+
+| 스크립트 | 내용 |
+|---|---|
+| `npm run dev` | 개발 서버 (workerd 런타임, 포트 4321) |
+| `npm run build` | `wrangler types` → `astro check` → `astro build` (`dist/`, `.wrangler/deploy/`) |
+| `npm run preview` | 빌드 결과를 workerd로 실행 (포트 4321) |
+| `npm run check` | `astro check` (타입 검사) |
+| `npm run cf:types` | `wrangler.jsonc`에서 `worker-configuration.d.ts` 재생성 (`env.DB` 타입) |
+| `npm run db:generate` | `src/db/schema.ts` 변경 → `drizzle/<ts>_<name>/migration.sql` 생성 후 `drizzle/d1/*.sql`로 평탄화 |
+| `npm run db:migrate:local` | `wrangler d1 migrations apply DB --local` |
+| `npm run db:migrate:remote` | `wrangler d1 migrations apply DB --remote` |
+
+- D1은 `import { db, ideas } from './src/db'` 형태로 쓴다. 바인딩 이름은 `DB`, 마이그레이션 디렉터리는 `drizzle/d1`이다.
+- `wrangler.jsonc`를 바꾸면 `npm run cf:types`를 다시 실행한다.
+- AI 에이전트 환경에서는 Astro가 `astro dev`/`astro preview`를 백그라운드로 띄운다. 끌 때는 `npx astro dev stop` / `npx astro preview stop`을 쓴다. Playwright처럼 서버가 포그라운드에 있어야 하는 도구는 `ASTRO_PREVIEW_BACKGROUND=1 npm run test:e2e`처럼 실행한다. CI와 일반 터미널은 해당 없다.
