@@ -152,3 +152,23 @@ test('the wiki shows which week 1 concepts come back in week 2 (#62)', async ({ 
 	await expect(page).toHaveURL(/\/lecture\/2\?sample=1#week-connections$/);
 	await expect(page.getByTestId('week-connections')).toBeInViewport();
 });
+
+test('wiki detail presents an accessible heading order and one set of related concepts', async ({ page }, testInfo) => {
+	await page.goto('/courses/os/wiki/concepts/pcb');
+	const body = page.getByTestId('wiki-body');
+	await expect(body.getByRole('heading', { name: '정의', level: 2 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: '관련 개념', exact: true })).toHaveCount(1);
+
+	const reference = body.getByRole('link', { name: '근거 1 · 슬4 · 00:32' });
+	await reference.click();
+	await expect(page).toHaveURL(/#src-w1-t32$/);
+	const entry = page.getByTestId('wiki-evidence').locator('#src-w1-t32');
+	await expect(entry).toHaveText('1주차 강의 00:32, 슬라이드 4');
+	await expect(entry.getByRole('link')).toHaveAttribute('href', /\/lecture\/1\?sample=1/);
+
+	await page.goto('/courses/os/wiki/concepts/pcb');
+	await page.screenshot({ path: testInfo.outputPath('wiki-evidence-desktop.png'), fullPage: true });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+	await page.screenshot({ path: testInfo.outputPath('wiki-evidence-mobile.png'), fullPage: true });
+});

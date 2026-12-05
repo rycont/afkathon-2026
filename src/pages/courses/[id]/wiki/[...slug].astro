@@ -123,7 +123,7 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 			</section>
 		</form>
 
-		{related.length > 0 && (
+		{!rendered?.hasRelatedHeading && related.length > 0 && (
 			<section class="flex flex-col gap-2">
 				<h2 class="text-lg font-semibold">관련 개념</h2>
 				<ul class="flex flex-wrap gap-2">
@@ -137,17 +137,16 @@ const related = wiki.entries.filter((e) => e !== entry && entry!.body.includes(e
 		{notes.length > 0 && (
 			<section class="flex flex-col gap-2" data-testid="wiki-evidence">
 				<h2 class="text-lg font-semibold">근거</h2>
-				<ol class="flex flex-col gap-1 text-sm">
+				<ol class="flex list-decimal flex-col gap-1 ps-6 text-sm">
 					{notes.map((n) => {
 						const src = sources.get(n.id);
 						return (
 							<li id={`src-${n.id}`}>
 								{src?.resource ? (
-									<a href={appEvidenceHref(src.resource)} class="underline underline-offset-2">{src.title ?? n.text}</a>
+									<a href={appEvidenceHref(src.resource)} class="underline underline-offset-2">{n.text || src.title || `근거 ${n.number}`}</a>
 								) : (
 									n.text
 								)}
-								{src?.title && src.title !== n.text && <span class="text-muted-foreground"> · {n.text}</span>}
 							</li>
 						);
 					})}

@@ -24,3 +24,24 @@ test('the description after an edit is the first plain paragraph of the body (#3
 	assert.equal(long.length, 160);
 	assert.ok(long.endsWith('…'));
 });
+
+test('wiki headings, related content, and numbered evidence follow the page outline (#61)', () => {
+	const { html, notes, hasRelatedHeading } = renderMarkdown([
+		'# 정의',
+		'근거가 붙은 정의.[^w1-t32]',
+		'### 보충',
+		'근거가 없는 표식.[^missing]',
+		'## 관련 개념 ##',
+		'- [문맥 교환](/course/concepts/context-switch.md)',
+		'[^w1-t32]: 1주차 강의 00:32, 슬라이드 4',
+		'[^w1-t32]: 중복 정의',
+	].join('\n'), 'os');
+
+	assert.match(html, /<h2[^>]*>정의<\/h2>/);
+	assert.match(html, /<h3[^>]*>보충<\/h3>/);
+	assert.match(html, /href="#src-w1-t32"[^>]*>1 · 슬4 · 00:32<\/a>/);
+	assert.match(html, /\[\^missing\]/);
+	assert.equal(hasRelatedHeading, true);
+	assert.deepEqual(notes, [{ id: 'w1-t32', number: 1, text: '1주차 강의 00:32, 슬라이드 4' }]);
+	assert.match(renderMarkdown('### 단독 제목', 'os').html, /<h2[^>]*>단독 제목<\/h2>/);
+});
