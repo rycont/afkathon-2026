@@ -65,11 +65,15 @@ export async function runJudgeFlow(page: Page) {
 	expect(result.saved).toBe(true);
 	expect(result.changes).not.toHaveLength(0);
 	await expect(page.getByText('수업 정리가 완료되었습니다.')).toBeVisible({ timeout: 30_000 });
+	// #85: the confirmation is on screen right after finishing, not scrolled past.
+	await expect(page.getByText('수업 정리가 완료되었습니다.')).toBeInViewport();
 	const wiki = page.getByRole('region', { name: '과목 위키', exact: true });
 	await expect(wiki.getByRole('listitem').first()).toBeVisible();
 	const quiz = page.getByRole('region', { name: '복습 퀴즈 3문항' });
 	await expect(quiz).toBeVisible();
 	await expect(quiz.locator('[data-questions] > li')).toHaveCount(3);
+	// #84: every quiz control stays inside the bot's first 60 elements.
+	await expectWithinFirst60(quiz.getByRole('button', { name: '정답과 근거 보기' }).last());
 	await expect(page.getByRole('heading', { name: '2주차 미리보기: 1주차와 연결되는 개념' })).toBeVisible();
 	const firstConnection = page.locator('[data-connections] > li').first();
 	await expectWithinFirst60(firstConnection.getByRole('link', { name: '프로세스 상태' }));
