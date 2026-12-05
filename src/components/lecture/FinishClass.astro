@@ -92,6 +92,14 @@ const { week, sample } = Astro.props;
 <script>
 	import type { Evidence } from '../../db/schema';
 	import type { FinishResult } from '../../lib/okf-finish';
+	import { chunkIndexAt } from '../../lib/chunk-link';
+	import week1Chunks from '../../data/sample/week01.chunks.json';
+	import week2Chunks from '../../data/sample/week02.chunks.json';
+
+	const lastChunkIndex: Record<number, number> = {
+		1: week1Chunks.chunks.length - 1,
+		2: week2Chunks.chunks.length - 1,
+	};
 
 	for (const section of document.querySelectorAll<HTMLElement>('[data-component="FinishClass"]')) {
 		const week = Number(section.dataset.week);
@@ -128,8 +136,7 @@ const { week, sample } = Astro.props;
 				const weekLabel = entry.week === undefined ? '' : `${sourceWeek}주차 `;
 				item.appendChild(link(`${weekLabel}슬라이드 ${entry.slide}`, `${base}#slide-${entry.slide}`));
 				if (entry.t) {
-					const [minutes, seconds] = entry.t.split(':').map(Number);
-					const chunk = Math.floor((minutes * 60 + seconds) / 28);
+					const chunk = chunkIndexAt(entry.t, lastChunkIndex[sourceWeek] ?? 0);
 					item.appendChild(document.createTextNode(' · '));
 					item.appendChild(link(entry.t, `${base}#chunk-${chunk}`));
 				}
