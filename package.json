@@ -4,5 +4,11 @@
   "type": "module",
   "devDependencies": {
     "drizzle-kit": "1.0.0-rc.6"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate && node scripts/flatten-migrations.mjs"
+  },
+  "dependencies": {
+    "drizzle-orm": "1.0.0-rc.6"
   }
 }
