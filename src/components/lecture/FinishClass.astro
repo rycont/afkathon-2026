@@ -21,6 +21,10 @@ const { week, sample } = Astro.props;
 	<section>
 		<button type="button" class="btn w-full sm:w-auto" data-finish>수업 종료 · 위키 업데이트</button>
 		<p class="mt-2 text-sm text-muted-foreground" role="status" data-status hidden></p>
+		<div class="mt-6 grid gap-3 sm:grid-cols-2" data-skeleton aria-hidden="true" hidden>
+			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
+			<div class="h-28 rounded-lg bg-muted animate-pulse motion-reduce:animate-none"></div>
+		</div>
 
 		<div class="mt-6 space-y-6" data-result hidden>
 			<section aria-labelledby="finish-wiki-heading">
@@ -107,6 +111,7 @@ const { week, sample } = Astro.props;
 		const finish = section.querySelector<HTMLButtonElement>('[data-finish]')!;
 		const status = section.querySelector<HTMLElement>('[data-status]')!;
 		const result = section.querySelector<HTMLElement>('[data-result]')!;
+		const skeleton = section.querySelector<HTMLElement>('[data-skeleton]')!;
 		const changes = section.querySelector('[data-changes]')!;
 		const questions = section.querySelector('[data-questions]')!;
 		const preview = section.querySelector<HTMLElement>('[data-preview]')!;
@@ -208,6 +213,7 @@ const { week, sample } = Astro.props;
 			finish.disabled = true;
 			status.hidden = false;
 			status.textContent = '위키와 복습 퀴즈를 준비하고 있습니다.';
+			skeleton.hidden = !result.hidden;
 			const note = document.querySelector<HTMLTextAreaElement>('[data-component="NoteFeedback"] textarea');
 			try {
 				const response = await fetch(`/api/lectures/${week}/finish`, {
@@ -225,10 +231,16 @@ const { week, sample } = Astro.props;
 				render(data);
 				status.hidden = !data.saved;
 				status.textContent = data.saved ? '수업 정리가 완료되었습니다.' : '';
+				if (data.saved) {
+					// #65: a second click repeats the whole job, so say so and step the button down.
+					finish.textContent = '다시 정리하기';
+					finish.dataset.variant = 'secondary';
+				}
 				section.querySelector<HTMLElement>('#finish-wiki-heading')!.focus();
 			} catch {
 				status.textContent = '수업 정리를 완료하지 못했습니다. 다시 시도해 주세요.';
 			} finally {
+				skeleton.hidden = true;
 				finish.disabled = false;
 			}
 		});
