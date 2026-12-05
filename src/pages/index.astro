@@ -1,34 +1,60 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import feedback from '../data/sample/week01.feedback.json';
+import connections from '../data/sample/week02.connections.json';
+
+// Static preview built from the real cached sample responses (no interactive elements).
+const misconception = feedback.items.find((item) => item.type === 'misconception')!;
+const connection = connections.connections[0];
+const slideEvidence = misconception.evidence[0];
 ---
 
 <Layout title="AI 스터디 파트너 · 강의를 함께 듣고 필기를 바로잡아 주는 AI">
-	<main class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:py-12">
-		<header class="flex flex-col gap-4">
-			<a href="/lecture/1?sample=1" class="btn w-full sm:w-auto sm:self-start" data-size="lg" data-testid="sample-data-button">
-				예시 데이터로 체험하기
-			</a>
-			<div class="flex flex-col gap-2">
-				<span class="badge" data-variant="outline">운영체제 1주차 예시 강의</span>
-				<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">AI 스터디 파트너</h1>
-				<p class="text-muted-foreground text-sm sm:text-base">
-					수업을 30초 단위로 함께 들으며 슬라이드 옆에 받아 적고, 내 필기에서 놓친 핵심·잘못 이해한 부분·지난주 개념과의 연결을 근거와 함께 알려 줍니다.
-					수업이 끝나면 과목 위키가 자동으로 정리되어 복습 시간이 줄어듭니다.
-				</p>
-			</div>
-		</header>
+	<main class="mx-auto grid w-full max-w-2xl gap-8 px-4 py-8 sm:py-12 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-12">
+		<div class="flex flex-col gap-6">
+			<header class="flex flex-col gap-4">
+				<div class="flex flex-col gap-2">
+					<span class="badge self-start" data-variant="outline">운영체제 1주차 예시 강의</span>
+					<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">AI 스터디 파트너</h1>
+					<p class="text-muted-foreground text-sm sm:text-base">
+						강의를 함께 들으며 내 필기에서 놓친 핵심·잘못 이해한 부분·지난주 개념과의 연결을 슬라이드와 전사 근거로 짚어 주고, 수업이 끝나면 과목 위키와 복습 퀴즈를 만들어 줍니다.
+					</p>
+				</div>
+				<a href="/lecture/1?sample=1" class="btn w-full sm:w-auto sm:self-start" data-size="lg" data-testid="sample-data-button">
+					예시 데이터로 체험하기
+				</a>
+			</header>
 
-		<section class="card" aria-label="체험 순서">
-			<ol class="flex flex-col gap-3 px-6 text-sm">
-				<li><strong>1. 함께 듣기</strong> · 예시 강의를 열면 슬라이드 옆에 전사 청크가 나타납니다.</li>
-				<li><strong>2. 필기 피드백</strong> · 필기를 입력하고 "피드백 받기"를 누르면 근거가 붙은 피드백이 나옵니다.</li>
-				<li><strong>3. 수업 종료</strong> · "수업 종료 · 위키 업데이트"로 위키 정리, 복습 퀴즈 3문항, 2주차 연결을 확인합니다.</li>
-			</ol>
-		</section>
+			<section class="card" aria-label="체험 순서">
+				<ol class="flex list-inside list-decimal flex-col gap-3 px-6 text-sm marker:font-semibold">
+					<li><strong>함께 듣기</strong> · 예시 강의를 열면 슬라이드 옆에 30초 구간 전사가 나타납니다.</li>
+					<li><strong>필기 피드백</strong> · 필기를 입력하고 "피드백 받기"를 누르면 근거가 붙은 피드백이 나옵니다.</li>
+					<li><strong>수업 종료</strong> · "수업 종료 · 위키 업데이트"로 위키 정리, 복습 퀴즈 3문항, 2주차 연결을 확인합니다.</li>
+				</ol>
+			</section>
 
-		<nav class="flex flex-wrap gap-2 text-sm" aria-label="바로 가기">
-			<a class="btn" data-variant="outline" href="/lecture/2?sample=1">2주차 예시 강의</a>
-			<a class="btn" data-variant="outline" href="/wiki">과목 위키</a>
-		</nav>
+			<nav class="flex flex-wrap gap-2 text-sm" aria-label="바로 가기">
+				<a class="btn" data-variant="outline" href="/lecture/2?sample=1">2주차 예시 강의</a>
+				<a class="btn" data-variant="outline" href="/wiki">과목 위키</a>
+			</nav>
+		</div>
+
+		<aside class="hidden flex-col gap-4 lg:flex" aria-label="예시 결과 미리보기">
+			<p class="text-muted-foreground text-sm font-medium">예시 필기에서 받은 결과</p>
+			<article class="card gap-3 border-l-4 px-5 py-4" style="border-left-color: var(--feedback-misconception)">
+				<span class="badge self-start" style="background: var(--feedback-misconception-soft); color: var(--feedback-misconception)">{misconception.label}</span>
+				<h2 class="font-semibold">{misconception.title}</h2>
+				<p class="text-muted-foreground text-sm">{misconception.message}</p>
+				<blockquote class="bg-muted rounded-md px-3 py-2 text-sm">
+					<span class="font-medium">슬라이드 {slideEvidence.slide} · 전사 {slideEvidence.t}</span>
+					<span class="text-muted-foreground block">“{slideEvidence.quote}”</span>
+				</blockquote>
+			</article>
+			<article class="card gap-3 border-l-4 px-5 py-4" style="border-left-color: var(--feedback-connection)">
+				<span class="badge self-start" style="background: var(--feedback-connection-soft); color: var(--feedback-connection)">{connection.to.week}주차 ↔ {connection.from.week}주차 연결</span>
+				<h2 class="font-semibold">{connection.to.concept} → {connection.from.concept}</h2>
+				<p class="text-muted-foreground text-sm">{connection.message}</p>
+			</article>
+		</aside>
 	</main>
 </Layout>
