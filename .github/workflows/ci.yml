@@ -104,6 +104,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check deploy prerequisites
         id: gate
@@ -111,6 +112,15 @@ jobs:
           go=true
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning title=Deploy skipped::Repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not both set. See README > 배포."
+            go=false
+          fi
+          # #69: the deploy group runs one job at a time but not in commit order. A run whose E2E
+          # finished late must not replace a newer commit's deploy; main only moves forward, so any
+          # other HEAD is newer and its own run deploys it.
+          head=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$go" = "true" ] && [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::notice title=Deploy skipped::main is now at ${head}; that newer commit's run deploys it."
+            echo "Deploy skipped: main moved on to \`${head}\`, whose run deploys instead (#69)." >> "$GITHUB_STEP_SUMMARY"
             go=false
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
