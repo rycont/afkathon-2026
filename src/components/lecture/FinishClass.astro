@@ -1,6 +1,4 @@
 ---
-// Owner: #17 수업 종료: 위키 업데이트 + 퀴즈 3문항 + 2주차 연결 (심사 3단계)
-// Placeholder from the parallel-work skeleton; the owning issue replaces this file.
 interface Props {
 	week: number;
 	sample: boolean;
@@ -9,4 +7,204 @@ interface Props {
 const { week, sample } = Astro.props;
 ---
 
-<section data-component="FinishClass" data-week={week} data-sample={sample ? "1" : "0"}></section>
+<section
+	class="card"
+	aria-labelledby="finish-heading"
+	data-component="FinishClass"
+	data-week={week}
+	data-sample={sample ? '1' : '0'}
+>
+	<header>
+		<h2 id="finish-heading">수업 정리</h2>
+		<p>강의와 필기를 바탕으로 코스 위키를 정리하고 복습 퀴즈 3문항을 만듭니다.</p>
+	</header>
+	<section>
+		<button type="button" class="btn w-full sm:w-auto" data-finish>수업 종료 · 위키 업데이트</button>
+		<p class="mt-2 text-sm text-muted-foreground" role="status" data-status hidden></p>
+
+		<div class="mt-6 space-y-6" data-result hidden>
+			<section aria-labelledby="finish-wiki-heading">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<h3 id="finish-wiki-heading" class="text-lg font-semibold" tabindex="-1">갱신된 코스 위키</h3>
+					<a class="btn" data-size="sm" data-variant="outline" href="/wiki">코스 위키 열기</a>
+				</div>
+				<p class="mt-1 text-sm text-muted-foreground" data-summary></p>
+				<ul class="mt-3 grid gap-2 sm:grid-cols-2" data-changes></ul>
+			</section>
+
+			<section aria-labelledby="finish-quiz-heading">
+				<h3 id="finish-quiz-heading" class="text-lg font-semibold">복습 퀴즈 3문항</h3>
+				<ol class="mt-3 grid gap-3 lg:grid-cols-3" data-questions></ol>
+			</section>
+
+			<section class="rounded-lg border bg-muted/40 p-4" data-preview hidden>
+				<h3 class="text-lg font-semibold">2주차 미리보기: 1주차와 연결되는 개념</h3>
+				<p class="mt-1 text-sm text-muted-foreground" data-preview-message></p>
+				<ul class="mt-3 grid gap-3 sm:grid-cols-2" data-connections></ul>
+			</section>
+		</div>
+	</section>
+
+	<template data-change-template>
+		<li class="min-w-0 rounded-lg border p-3">
+			<div class="flex flex-wrap items-center gap-2">
+				<a class="font-medium underline underline-offset-2" href="/wiki" data-title></a>
+				<span class="badge" data-change-kind></span>
+			</div>
+			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="위키 근거" data-evidence></ul>
+		</li>
+	</template>
+
+	<template data-quiz-template>
+		<li class="card min-w-0">
+			<header>
+				<h4 class="text-sm font-semibold" data-question></h4>
+			</header>
+			<section class="flex-1">
+				<ol class="list-decimal space-y-1 pl-5 text-sm" data-choices></ol>
+			</section>
+			<footer class="block">
+				<button type="button" class="btn" data-size="sm" data-variant="secondary" aria-expanded="false">
+					정답과 근거 보기
+				</button>
+				<div class="mt-3 space-y-2 border-t pt-3 text-sm" data-answer hidden>
+					<p class="font-semibold" data-correct></p>
+					<p data-explanation></p>
+					<ul class="space-y-1 text-xs text-muted-foreground" aria-label="정답 근거" data-evidence></ul>
+				</div>
+			</footer>
+		</li>
+	</template>
+
+	<template data-connection-template>
+		<li class="min-w-0 rounded-lg border bg-card p-3">
+			<p class="text-sm font-semibold">
+				<a class="underline underline-offset-2" href="/wiki" data-from></a>
+				<span aria-hidden="true"> ↔ </span>
+				<a class="underline underline-offset-2" href="/wiki" data-to></a>
+			</p>
+			<p class="mt-1 text-sm" data-message></p>
+			<ul class="mt-2 space-y-1 text-xs text-muted-foreground" aria-label="연결 근거" data-evidence></ul>
+		</li>
+	</template>
+</section>
+
+<script>
+	import type { Evidence } from '../../db/schema';
+	import type { FinishResult } from '../../lib/okf-finish';
+
+	for (const section of document.querySelectorAll<HTMLElement>('[data-component="FinishClass"]')) {
+		const week = Number(section.dataset.week);
+		const sample = section.dataset.sample === '1';
+		const finish = section.querySelector<HTMLButtonElement>('[data-finish]')!;
+		const status = section.querySelector<HTMLElement>('[data-status]')!;
+		const result = section.querySelector<HTMLElement>('[data-result]')!;
+		const changes = section.querySelector('[data-changes]')!;
+		const questions = section.querySelector('[data-questions]')!;
+		const preview = section.querySelector<HTMLElement>('[data-preview]')!;
+		const connections = section.querySelector('[data-connections]')!;
+		const changeTemplate = section.querySelector<HTMLTemplateElement>('[data-change-template]')!;
+		const quizTemplate = section.querySelector<HTMLTemplateElement>('[data-quiz-template]')!;
+		const connectionTemplate = section.querySelector<HTMLTemplateElement>('[data-connection-template]')!;
+
+		function link(label: string, href: string): HTMLAnchorElement {
+			const anchor = document.createElement('a');
+			anchor.className = 'underline underline-offset-2';
+			anchor.href = href;
+			anchor.textContent = label;
+			return anchor;
+		}
+
+		function fillEvidence(row: Element, evidence: Evidence[]) {
+			const list = row.querySelector('[data-evidence]')!;
+			for (const entry of evidence) {
+				const sourceWeek = entry.week ?? week;
+				const base = sourceWeek === week ? '' : `/lecture/${sourceWeek}${sample ? '?sample=1' : ''}`;
+				const item = document.createElement('li');
+				const weekLabel = entry.week === undefined ? '' : `${sourceWeek}주차 `;
+				item.appendChild(link(`${weekLabel}슬라이드 ${entry.slide}`, `${base}#slide-${entry.slide}`));
+				if (entry.t) {
+					const [minutes, seconds] = entry.t.split(':').map(Number);
+					const chunk = Math.floor((minutes * 60 + seconds) / 28);
+					item.appendChild(document.createTextNode(' · '));
+					item.appendChild(link(entry.t, `${base}#chunk-${chunk}`));
+				}
+				if (entry.quote) item.appendChild(document.createTextNode(` · “${entry.quote}”`));
+				list.appendChild(item);
+			}
+		}
+
+		function render(data: FinishResult) {
+			section.querySelector('[data-summary]')!.textContent = data.summary;
+			changes.replaceChildren(...data.changes.map((change) => {
+				const row = changeTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+				row.querySelector('[data-title]')!.textContent = change.title;
+				const badge = row.querySelector<HTMLElement>('[data-change-kind]')!;
+				badge.textContent = change.action === 'created' ? '새로 추가' : '보완';
+				badge.dataset.variant = change.action === 'created' ? 'secondary' : 'outline';
+				fillEvidence(row, change.evidence);
+				return row;
+			}));
+
+			questions.replaceChildren(...data.questions.map((quiz, index) => {
+				const row = quizTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+				row.querySelector('[data-question]')!.textContent = `${index + 1}. ${quiz.question}`;
+				const choices = row.querySelector('[data-choices]')!;
+				for (const choice of quiz.choices) {
+					const item = document.createElement('li');
+					item.textContent = choice;
+					choices.appendChild(item);
+				}
+				const answer = row.querySelector<HTMLElement>('[data-answer]')!;
+				const toggle = row.querySelector('button')!;
+				answer.id = `finish-answer-${week}-${index + 1}`;
+				toggle.setAttribute('aria-controls', answer.id);
+				toggle.addEventListener('click', () => {
+					answer.hidden = !answer.hidden;
+					toggle.setAttribute('aria-expanded', String(!answer.hidden));
+					toggle.textContent = answer.hidden ? '정답과 근거 보기' : '정답과 근거 접기';
+				});
+				row.querySelector('[data-correct]')!.textContent = `정답 · ${quiz.choices[quiz.answer]}`;
+				row.querySelector('[data-explanation]')!.textContent = quiz.explanation;
+				fillEvidence(row, quiz.evidence);
+				return row;
+			}));
+
+			preview.hidden = !data.preview;
+			if (data.preview) {
+				preview.querySelector('[data-preview-message]')!.textContent = data.preview.message;
+				connections.replaceChildren(...data.preview.connections.map((connection) => {
+					const row = connectionTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+					row.querySelector('[data-from]')!.textContent = connection.from;
+					row.querySelector('[data-to]')!.textContent = connection.to;
+					row.querySelector('[data-message]')!.textContent = connection.message;
+					fillEvidence(row, connection.evidence);
+					return row;
+				}));
+			}
+			result.hidden = false;
+		}
+
+		finish.addEventListener('click', async () => {
+			finish.disabled = true;
+			status.hidden = false;
+			status.textContent = '위키와 복습 퀴즈를 준비하고 있습니다.';
+			const note = document.querySelector<HTMLTextAreaElement>('[data-component="NoteFeedback"] textarea');
+			try {
+				const response = await fetch(`/api/lectures/${week}/finish`, {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ note: note?.value ?? '', sample }),
+				});
+				if (!response.ok) throw new Error('Finish request failed');
+				render(await response.json() as FinishResult);
+				status.textContent = '수업 정리가 완료되었습니다.';
+				section.querySelector<HTMLElement>('#finish-wiki-heading')!.focus();
+			} catch {
+				status.textContent = '수업 정리를 완료하지 못했습니다. 다시 시도해 주세요.';
+			} finally {
+				finish.disabled = false;
+			}
+		});
+	}
+</script>
