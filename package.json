@@ -12,6 +12,7 @@
     "sample:build": "node scripts/sample/build-sample.mjs"
   },
   "dependencies": {
+    "basecoat-css": "^1.3.0",
     "drizzle-orm": "1.0.0-rc.6"
   }
 }
